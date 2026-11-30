@@ -1,0 +1,184 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
+import { fluxAdapter } from '../scripts/lib/image-adapter.mjs';
+
+const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
+const data = JSON.parse(readFileSync('content/places.json', 'utf8'));
+const { image } = config;
+const png = Buffer.from('fake-png');
+
+const fakeAdapter = () => {
+  const calls: { prompt: string; seed: number }[] = [];
+  return { calls, async generate(a: { prompt: string; seed: number }) { calls.push(a); return { png, costUsd: image.pricePerImageUsd }; } };
+};
+/** A checker that answers from a list (true = fine), then repeats the last answer. */
+const fakeChecker = (answers: boolean[], reasons = ['a face']) => {
+  let i = 0;
+  return { async check() { const ok = answers[Math.min(i++, answers.length - 1)]; return { ok, reasons: ok ? [] : reasons, costUsd: 0.005 }; } };
+};
+
+const dirs: string[] = [];
+afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'trial-')); dirs.push(d); return d; };
+
+describe('pickPlaces', () => {
+  it('takes the first place of each of the first three regions', () => {
+    const picked = pickPlaces(data);
+    expect(picked.map((p: { id: string }) => p.id)).toEqual(['the-cove', 'path-from-the-cove', 'the-harbour']);
+    expect(new Set(picked.map((p: { region: string }) => p.region)).size).toBe(3);
+  });
+});
+
+describe('buildPrompt', () => {
+  const place = data.places[0];
+  const style = image.styles[0];
+  const prompt = buildPrompt(place, data.island, style);
+  it('uses the style sentence and the place world-bible fields', () => {
+    expect(prompt).toContain(style.sentence);
+    expect(prompt).toContain(place.name);
+    expect(prompt).toContain(place.timeOfDay);
+    expect(prompt).toContain(place.sights[0]);
+  });
+  it('asks for no people or faces, and uses nothing outside the world bible', () => {
+    expect(prompt).toMatch(/No people, no faces/);
+    expect(prompt).not.toContain(place.wayIn);
+  });
+  it('differs by style but keeps the scene', () => {
+    const other = buildPrompt(place, data.island, image.styles[1]);
+    expect(other).not.toBe(prompt);
+    expect(other).toContain(place.sights[0]);
+  });
+});
+
+describe('makeChecked retry rule', () => {
+  const run = async (answers: boolean[], capUsd = 3) => {
+    const adapter = fakeAdapter();
+    const r = await makeChecked({ prompt: 'p', seed: 10, adapter, checker: fakeChecker(answers), budget: makeBudget(capUsd), image });
+    return { r, adapter };
+  };
+  it('keeps a picture that passes first time', async () => {
+    const { r, adapter } = (await run([true])) as { r: { status: string; attempts: number }; adapter: ReturnType<typeof fakeAdapter> };
+    expect(r.status).toBe('kept');
+    expect(r.attempts).toBe(1);
+    expect(adapter.calls).toHaveLength(1);
+  });
+  it('regenerates a rejected picture with a new seed and keeps one that then passes', async () => {
+    const { r, adapter } = (await run([false, true])) as { r: { status: string; attempts: number }; adapter: ReturnType<typeof fakeAdapter> };
+    expect(r.status).toBe('kept');
+    expect(r.attempts).toBe(2);
+    expect(adapter.calls.map((c) => c.seed)).toEqual([10, 11]);
+  });
+  it('regenerates at most twice, then reports the rejection', async () => {
+    const { r, adapter } = (await run([false])) as { r: { status: string; attempts: number; reasons: string[] }; adapter: ReturnType<typeof fakeAdapter> };
+    expect(r.status).toBe('rejected');
+    expect(r.attempts).toBe(3);
+    expect(adapter.calls).toHaveLength(3);
+    expect(r.reasons).toEqual(['a face', 'a face', 'a face']);
+  });
+});
+
+describe('cost limit', () => {
+  it('stops before a step that would pass the cap', async () => {
+    await expect(makeChecked({ prompt: 'p', seed: 1, adapter: fakeAdapter(), checker: fakeChecker([true]), budget: makeBudget(0.01), image })).rejects.toBeInstanceOf(CostCapError);
+  });
+  it('never spends more than the cap over a whole run, and still writes a contact sheet', async () => {
+    const out = tmp();
+    const cfg = { ...config, image: { ...image, trialCapUsd: 0.2 } };
+    const r = await runTrial({ data, config: cfg, adapter: fakeAdapter(), checker: fakeChecker([true]), outDir: out, log: () => {} });
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.spentUsd).toBeLessThanOrEqual(0.2);
+    expect(readFileSync(join(out, 'README.md'), 'utf8')).toContain('Not made (cost limit reached)');
+  });
+  it('a full run with the real settings costs under US$3', async () => {
+    const out = tmp();
+    const r = await runTrial({ data, config, adapter: fakeAdapter(), checker: fakeChecker([true]), outDir: out, log: () => {} });
+    expect(r.stoppedEarly).toBe(false);
+    expect(r.spentUsd).toBeLessThan(3);
+  });
+});
+
+describe('contact sheet', () => {
+  const places = pickPlaces(data);
+  const results: Record<string, Record<string, object>> = {};
+  for (const p of places) { results[p.id] = {}; for (const s of image.styles) results[p.id][s.id] = { status: 'kept', attempts: 1, reasons: [] }; }
+  results['the-cove'].B = { status: 'rejected', attempts: 3, reasons: ['a face'] };
+  const sheet = contactSheet({ places, styles: image.styles, results, credit: image.credit, spentUsd: 1.234, capUsd: 3 });
+  it('is a table of places by styles with alt text and credit', () => {
+    expect(sheet).toContain('| Place | A. Soft watercolour | B. Flat illustration | C. Gentle painted light |');
+    expect(sheet).toContain('![The Cove, soft watercolour style. AI-generated image.](images/the-cove-A.png)');
+    expect(sheet.match(/\.png\)/g)).toHaveLength(8);
+  });
+  it('reports a rejected picture and the cost', () => {
+    expect(sheet).toContain('Rejected after 3 tries: a face');
+    expect(sheet).toContain('US$1.23 (limit US$3)');
+  });
+  it('shows each palette and mock', () => {
+    for (const s of image.styles) { expect(sheet).toContain(`mock-${s.id}.svg`); for (const c of s.palette) expect(sheet).toContain(c); }
+  });
+  it('adds a "B drawn in code" column only when those files exist', () => {
+    expect(sheet).not.toContain('drawn in code');
+    const withCode = contactSheet({ places, styles: image.styles, results, codeDrawn: { 'the-cove': 'the-cove.svg' }, credit: image.credit, spentUsd: 0, capUsd: 3 });
+    expect(withCode).toContain('| B drawn in code |');
+    expect(withCode).toContain('code-drawn/the-cove.svg');
+    expect(withCode).toContain('Not available');
+  });
+  it('finds code-drawn files by place id', () => {
+    const d = tmp();
+    expect(findCodeDrawn(join(d, 'none'), places)).toEqual({});
+    mkdirSync(join(d, 'code-drawn'));
+    writeFileSync(join(d, 'code-drawn', 'the-cove.svg'), '<svg/>');
+    expect(findCodeDrawn(join(d, 'code-drawn'), places)).toEqual({ 'the-cove': 'the-cove.svg' });
+  });
+});
+
+describe('palettes and mock', () => {
+  it('every style has five valid colours', () => {
+    for (const s of image.styles) { expect(s.palette).toHaveLength(5); for (const c of s.palette) expect(c).toMatch(/^#[0-9A-F]{6}$/i); }
+  });
+  it('draws a 375 px mock with the palette and the credit', () => {
+    const svg = homeMock(image.styles[0], data.places[0], 'images/x.png', image.credit);
+    expect(svg).toContain('width="375"');
+    for (const c of image.styles[0].palette) expect(svg).toContain(c);
+    expect(svg).toContain('images/x.png');
+    expect(svg).toContain(image.credit);
+  });
+});
+
+describe('runTrial writes the trial folder', () => {
+  it('makes nine pictures, three mocks and a README', async () => {
+    const out = tmp();
+    const adapter = fakeAdapter();
+    await runTrial({ data, config, adapter, checker: fakeChecker([true]), outDir: out, log: () => {} });
+    expect(adapter.calls).toHaveLength(9);
+    for (const p of ['the-cove', 'path-from-the-cove', 'the-harbour']) for (const s of ['A', 'B', 'C']) expect(existsSync(join(out, 'images', `${p}-${s}.png`))).toBe(true);
+    for (const s of ['A', 'B', 'C']) expect(existsSync(join(out, `mock-${s}.svg`))).toBe(true);
+    expect(existsSync(join(out, 'README.md'))).toBe(true);
+  });
+});
+
+describe('fluxAdapter', () => {
+  const resp = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body, arrayBuffer: async () => Buffer.from('img') });
+  it('creates a job, polls until ready and downloads the picture', async () => {
+    const urls: string[] = [];
+    const states = [{ status: 'Pending' }, { status: 'Ready', result: { sample: 'https://cdn/x.png' } }];
+    const fetchImpl = async (url: string) => {
+      urls.push(url);
+      if (url.endsWith(`/v1/${image.model}`)) return resp({ id: 'j1', polling_url: 'https://poll/j1' });
+      if (url === 'https://poll/j1') return resp(states.shift());
+      return resp({});
+    };
+    const a = fluxAdapter(image, 'k', { fetchImpl: fetchImpl as never, sleep: async () => {} });
+    const r = await a.generate({ prompt: 'p', seed: 1 });
+    expect(r.png.toString()).toBe('img');
+    expect(r.costUsd).toBe(image.pricePerImageUsd);
+    expect(urls).toContain('https://cdn/x.png');
+  });
+  it('needs a key, and reports a service error', async () => {
+    expect(() => fluxAdapter(image, undefined)).toThrow(/IMAGE_API_KEY/);
+    const a = fluxAdapter(image, 'k', { fetchImpl: (async () => resp({}, false)) as never });
+    await expect(a.generate({ prompt: 'p', seed: 1 })).rejects.toThrow(/500/);
+  });
+});

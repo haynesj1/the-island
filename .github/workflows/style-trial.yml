@@ -1,0 +1,46 @@
+name: style-trial
+
+# The style trial (specs/visual-style.md): started by hand, makes three places in three styles with a palette and a
+# home-screen mock for each, and opens ONE pull request that adds docs/style-trial/. Nothing is published to the app.
+# Needs the repo secrets IMAGE_API_KEY (the image service) and ANTHROPIC_API_KEY (the picture check), both added by Jordan,
+# and, under Settings > Actions > General, "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: style-trial
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE_API_KEY: ${{ secrets.IMAGE_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Make the trial
+        run: node scripts/style-trial.mjs
+      - name: Open the pull request for Jordan
+        run: |
+          branch="style-trial/run-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add docs/style-trial
+          git commit -m "content: style trial, three places in three styles (awaiting Jordan's choice)"
+          git push origin "$branch"
+          printf '%s\n' "Style trial for Jordan: open docs/style-trial/README.md for the contact sheet." "" "Reply with a letter to choose a style, or say what to change for another round. Nothing here is published to the app." > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$branch" --title "Style trial: three places in three styles" --body-file "$RUNNER_TEMP/body.md"
