@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
-import { fluxAdapter } from '../scripts/lib/image-adapter.mjs';
+import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 const data = JSON.parse(readFileSync('content/places.json', 'utf8'));
@@ -180,5 +180,35 @@ describe('fluxAdapter', () => {
     expect(() => fluxAdapter(image, undefined)).toThrow(/IMAGE_API_KEY/);
     const a = fluxAdapter(image, 'k', { fetchImpl: (async () => resp({}, false)) as never });
     await expect(a.generate({ prompt: 'p', seed: 1 })).rejects.toThrow(/500/);
+  });
+});
+
+describe('visionChecker', () => {
+  const reply = (text: string, ok = true) => async () => ({ ok, status: ok ? 200 : 500, json: async () => ({ content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 100 } }) });
+  const run = (fetchImpl: unknown) => visionChecker(image, 'k', 'm', { fetchImpl } as never).check({ png, rules: 'RULES' });
+  it('sends the image and rules, and passes a clean picture with its cost', async () => {
+    let body: { messages: { content: { source: { data: string }; text: string }[] }[] } | undefined;
+    const f = async (_u: string, init: { body: string }) => { body = JSON.parse(init.body); return reply('{"ok": true, "reasons": []}')(); };
+    const r = await run(f);
+    expect(r.ok).toBe(true);
+    expect(body!.messages[0].content[0].source.data).toBe(png.toString('base64'));
+    expect(body!.messages[0].content[1].text).toContain('RULES');
+    expect(r.costUsd).toBeCloseTo((1000 * image.checkerPricing.inputPerMTokUsd + 100 * image.checkerPricing.outputPerMTokUsd) / 1e6);
+  });
+  it('rejects a picture the model refuses, with its reasons', async () => {
+    const r = await run(reply('{"ok": false, "reasons": ["a face"]}'));
+    expect(r).toMatchObject({ ok: false, reasons: ['a face'] });
+  });
+  it('fails closed on an unreadable answer', async () => {
+    const r = await run(reply('sure, looks fine'));
+    expect(r.ok).toBe(false);
+    expect(r.reasons.length).toBeGreaterThan(0);
+  });
+  it('only accepts ok exactly true', async () => {
+    expect((await run(reply('{"ok": "yes"}'))).ok).toBe(false);
+  });
+  it('throws when the service fails, and without a key', async () => {
+    await expect(run(reply('', false))).rejects.toThrow('image check failed: 500');
+    expect(() => visionChecker(image, '', 'm')).toThrow('ANTHROPIC_API_KEY');
   });
 });

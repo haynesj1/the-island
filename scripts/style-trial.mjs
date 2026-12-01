@@ -67,7 +67,7 @@ export async function makeChecked({ prompt, seed, adapter, checker, budget, imag
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A 375 px wide home-screen mock drawn with the style's palette. `imageHref` is relative to the mock's own folder, or null. */
+/** A 375 px wide home-screen mock drawn with the style's palette. `imageHref` is a self-contained data URL (SVGs shown as images on GitHub cannot load separate files), or null. */
 export function homeMock(style, place, imageHref, credit) {
   const [paper, water, leaf, warm, ink] = style.palette;
   return [
@@ -163,7 +163,7 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
   const first = places[0];
   for (const style of image.styles) {
     const kept = results[first.id]?.[style.id]?.status === 'kept';
-    writeFileSync(join(outDir, `mock-${style.id}.svg`), homeMock(style, first, kept ? `images/${first.id}-${style.id}.png` : null, image.credit));
+    writeFileSync(join(outDir, `mock-${style.id}.svg`), homeMock(style, first, kept ? `data:image/png;base64,${readFileSync(join(imgDir, `${first.id}-${style.id}.png`)).toString('base64')}` : null, image.credit));
   }
   const sheet = contactSheet({ places, styles: image.styles, results, codeDrawn: findCodeDrawn(join(outDir, 'code-drawn'), places), credit: image.credit, spentUsd: budget.total(), capUsd: image.trialCapUsd });
   writeFileSync(join(outDir, 'README.md'), sheet);
