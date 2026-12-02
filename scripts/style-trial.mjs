@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// The style trial (specs/visual-style.md): one picture for each of three places in each of three styles, a five-colour
+// palette and a 375 px home-screen mock for each style, and a contact sheet. Nothing is published to the app.
+// Usage: node scripts/style-trial.mjs [--out DIR]
+// Secrets read from the environment only: IMAGE_API_KEY (image service) and ANTHROPIC_API_KEY (the picture check).
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { fluxAdapter, visionChecker } from './lib/image-adapter.mjs';
+
+export class CostCapError extends Error {}
+
+/** The first place listed in each of the first three regions. */
+export function pickPlaces(data, count = 3) {
+  return data.regions.slice(0, count).map((r) => data.places.find((p) => p.region === r.id)).filter(Boolean);
+}
+
+/** The prompt for one picture: only the place's world-bible fields, plus the island's palette and the style's fixed sentence. */
+export function buildPrompt(place, island, style) {
+  const sights = place.sights.slice(0, 4).join('; ');
+  return [
+    `A ${style.sentence}`,
+    `Scene: ${place.name}, a place on a raw Aegean island. Time of day: ${place.timeOfDay}. Light: ${place.light}`,
+    `What can be seen: ${sights}.`,
+    `Colours of the island: ${island.palette}`,
+    'Daylight or soft light, shoreline and land, a visible way out. No people, no faces, no text, no deep water, storms, caves, darkness or cliff edges.',
+  ].join('\n');
+}
+
+/** What the picture check is told to look for (from docs/script-guardrails.md, Imagery and Audio and images). */
+export const CHECK_RULES = [
+  'Check this picture against these rules. It must break none of them.',
+  '- No faces, and no people in distress.',
+  '- Nothing that reads as deep or dark water, storms, caves, tunnels, darkness, heights or cliff edges, or being stranded with no way off.',
+  '- Daylight or soft light, with a visible way out.',
+].join('\n');
+
+/** Tracks estimated spend against the cap for the whole run. */
+export function makeBudget(capUsd) {
+  let spent = 0;
+  return {
+    total: () => spent,
+    /** Throws before a call whose estimated cost would take the run past the cap. */
+    ensure(estUsd) {
+      if (spent + estUsd > capUsd) throw new CostCapError(`the next step would take the run past US$${capUsd}; stopping`);
+    },
+    record(usd) { spent += usd; },
+  };
+}
+
+/** One picture, checked before it is kept. A rejected picture is made again at most `maxRegenerations` times. */
+export async function makeChecked({ prompt, seed, adapter, checker, budget, image }) {
+  const reasons = [];
+  const checkEst = (image.checkerInputTokensPerImage * image.checkerPricing.inputPerMTokUsd + image.checkerMaxOutputTokens * image.checkerPricing.outputPerMTokUsd) / 1e6;
+  const attempts = image.maxRegenerations + 1;
+  for (let n = 1; n <= attempts; n++) {
+    budget.ensure(image.pricePerImageUsd + checkEst);
+    const made = await adapter.generate({ prompt, seed: seed + n - 1 });
+    budget.record(made.costUsd);
+    const verdict = await checker.check({ png: made.png, rules: CHECK_RULES });
+    budget.record(verdict.costUsd);
+    if (verdict.ok) return { status: 'kept', png: made.png, attempts: n, reasons: [] };
+    reasons.push(...verdict.reasons);
+  }
+  return { status: 'rejected', attempts, reasons };
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** A 375 px wide home-screen mock drawn with the style's palette. `imageHref` is a self-contained data URL (SVGs shown as images on GitHub cannot load separate files), or null. */
+export function homeMock(style, place, imageHref, credit) {
+  const [paper, water, leaf, warm, ink] = style.palette;
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="375" height="667" viewBox="0 0 375 667" role="img" aria-label="Home screen mock">',
+    `<title>Home screen mock, style ${esc(style.id)}: ${esc(style.name)}</title>`,
+    `<rect width="375" height="667" fill="${paper}"/>`,
+    `<text x="24" y="64" font-family="system-ui, sans-serif" font-size="28" fill="${ink}">The Island</text>`,
+    `<text x="24" y="92" font-family="system-ui, sans-serif" font-size="15" fill="${ink}">Today's place: ${esc(place.name)}</text>`,
+    imageHref
+      ? `<image href="${esc(imageHref)}" x="24" y="116" width="327" height="245" preserveAspectRatio="xMidYMid slice"/>`
+      : `<rect x="24" y="116" width="327" height="245" rx="12" fill="${water}"/>`,
+    `<rect x="24" y="392" width="327" height="64" rx="12" fill="${leaf}"/>`,
+    `<text x="44" y="430" font-family="system-ui, sans-serif" font-size="17" fill="${ink}">Today's session</text>`,
+    `<rect x="24" y="480" width="327" height="52" rx="26" fill="${warm}"/>`,
+    `<text x="187.5" y="512" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" fill="${ink}">Begin</text>`,
+    `<rect x="24" y="552" width="327" height="40" rx="12" fill="${water}"/>`,
+    `<text x="24" y="630" font-family="system-ui, sans-serif" font-size="12" fill="${ink}">${esc(credit)}</text>`,
+    '</svg>',
+    '',
+  ].join('\n');
+}
+
+/** The contact sheet: places by styles, then palettes and mocks, with rejected or unmade pictures reported. */
+export function contactSheet({ places, styles, results, codeDrawn = {}, credit, spentUsd, capUsd }) {
+  const hasCode = Object.keys(codeDrawn).length > 0;
+  const head = ['Place', ...styles.map((s) => `${s.id}. ${s.name}`), ...(hasCode ? ['B drawn in code'] : [])];
+  const rows = places.map((p) => {
+    const cells = styles.map((s) => {
+      const r = results[p.id]?.[s.id];
+      if (!r) return 'Not made (cost limit reached)';
+      if (r.status === 'kept') return `![${p.name}, ${s.name.toLowerCase()} style. ${credit}.](images/${p.id}-${s.id}.png)`;
+      return `Rejected after ${r.attempts} tries: ${r.reasons.join('; ') || 'no reason given'}`;
+    });
+    if (hasCode) cells.push(codeDrawn[p.id] ? `![${p.name}, drawn in code. ${credit}.](code-drawn/${codeDrawn[p.id]})` : 'Not available');
+    return [p.name, ...cells];
+  });
+  const table = [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
+  const palettes = styles.map((s) => `### ${s.id}. ${s.name}\n\n${s.sentence}\n\n${s.palette.map((c) => `\`${c}\``).join(' · ')}\n\n![Home screen mock, style ${s.id}](mock-${s.id}.svg)`).join('\n\n');
+  return [
+    '# Style trial',
+    '',
+    'Three places in three styles, each style with a five-colour palette and a home-screen mock, so pictures and screens can be judged together. Nothing here is published to the app. Every picture is ' + credit.toLowerCase() + '.',
+    '',
+    '**To choose:** reply on this pull request with a letter (A, B or C' + (hasCode ? ', or "B drawn in code"' : '') + '), or ask for another round and say what to change.',
+    '',
+    table,
+    '',
+    '## Palettes and home-screen mocks',
+    '',
+    palettes,
+    '',
+    `Cost of this run: US$${spentUsd.toFixed(2)} (limit US$${capUsd}).`,
+    '',
+  ].join('\n');
+}
+
+/** Files in `dir` that belong to each place (named `<place id>...`). */
+export function findCodeDrawn(dir, places) {
+  if (!existsSync(dir)) return {};
+  const files = readdirSync(dir);
+  const out = {};
+  for (const p of places) {
+    const f = files.find((n) => n.startsWith(p.id) && /\.(svg|png)$/.test(n));
+    if (f) out[p.id] = f;
+  }
+  return out;
+}
+
+/** Run the whole trial into `outDir`. Returns `{ results, spentUsd, stoppedEarly }`. */
+export async function runTrial({ data, config, adapter, checker, outDir, log = console.error }) {
+  const { image } = config;
+  const places = pickPlaces(data);
+  const budget = makeBudget(image.trialCapUsd);
+  const imgDir = join(outDir, 'images');
+  mkdirSync(imgDir, { recursive: true });
+  const results = {};
+  let stoppedEarly = false;
+  try {
+    for (const place of places) {
+      results[place.id] = {};
+      for (const style of image.styles) {
+        const r = await makeChecked({ prompt: buildPrompt(place, data.island, style), seed: image.seed, adapter, checker, budget, image });
+        if (r.status === 'kept') writeFileSync(join(imgDir, `${place.id}-${style.id}.png`), r.png);
+        results[place.id][style.id] = { status: r.status, attempts: r.attempts, reasons: r.reasons };
+        log(`${place.id} ${style.id}: ${r.status} (${r.attempts} ${r.attempts === 1 ? 'try' : 'tries'}), spent so far US$${budget.total().toFixed(2)}`);
+      }
+    }
+  } catch (e) {
+    if (!(e instanceof CostCapError)) throw e;
+    stoppedEarly = true;
+    log(e.message);
+  }
+  const first = places[0];
+  for (const style of image.styles) {
+    const kept = results[first.id]?.[style.id]?.status === 'kept';
+    writeFileSync(join(outDir, `mock-${style.id}.svg`), homeMock(style, first, kept ? `data:image/png;base64,${readFileSync(join(imgDir, `${first.id}-${style.id}.png`)).toString('base64')}` : null, image.credit));
+  }
+  const sheet = contactSheet({ places, styles: image.styles, results, codeDrawn: findCodeDrawn(join(outDir, 'code-drawn'), places), credit: image.credit, spentUsd: budget.total(), capUsd: image.trialCapUsd });
+  writeFileSync(join(outDir, 'README.md'), sheet);
+  log(`cost of this run: US$${budget.total().toFixed(2)} (limit US$${image.trialCapUsd})`);
+  return { results, spentUsd: budget.total(), stoppedEarly };
+}
+
+export async function main(argv, env = process.env, root = '.') {
+  const o = argv.indexOf('--out');
+  const outDir = o >= 0 ? argv[o + 1] : join(root, 'docs', 'style-trial');
+  try {
+    const config = JSON.parse(readFileSync(join(root, 'scripts/pipeline.config.json'), 'utf8'));
+    const data = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    const adapter = fluxAdapter(config.image, env.IMAGE_API_KEY);
+    const checker = visionChecker(config.image, env.ANTHROPIC_API_KEY, config.model);
+    await runTrial({ data, config, adapter, checker, outDir });
+    return 0;
+  } catch (e) {
+    console.error(`style trial failed: ${e.message}`);
+    return 1;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(await main(process.argv.slice(2)));

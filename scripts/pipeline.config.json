@@ -39,5 +39,60 @@
     "toleranceLu": 1,
     "maxTruePeakDb": -1,
     "masterTruePeakDb": -1.5
+  },
+  "image": {
+    "baseUrl": "https://api.bfl.ai",
+    "model": "flux-pro-1.1",
+    "seed": 1,
+    "width": 1024,
+    "height": 768,
+    "pricePerImageUsd": 0.04,
+    "checkerPricing": {
+      "inputPerMTokUsd": 3,
+      "outputPerMTokUsd": 15
+    },
+    "checkerMaxOutputTokens": 300,
+    "checkerInputTokensPerImage": 1600,
+    "trialCapUsd": 3,
+    "maxRegenerations": 2,
+    "credit": "AI-generated image",
+    "styles": [
+      {
+        "id": "A",
+        "name": "Soft watercolour",
+        "sentence": "Soft watercolour: loose washes, pale paper showing through, no hard outlines.",
+        "palette": [
+          "#F3EEE4",
+          "#CFE3E1",
+          "#9DB8A4",
+          "#E8B9A0",
+          "#4F6A74"
+        ]
+      },
+      {
+        "id": "B",
+        "name": "Flat illustration",
+        "sentence": "Flat illustration: simple shapes in a small muted palette, like cut paper.",
+        "palette": [
+          "#F1EAD9",
+          "#BFD3CF",
+          "#7F9F8B",
+          "#D98E73",
+          "#3F5560"
+        ]
+      },
+      {
+        "id": "C",
+        "name": "Gentle painted light",
+        "sentence": "Gentle painted light: gouache-like, soft edges, a little more depth and warmth.",
+        "palette": [
+          "#F4E9D6",
+          "#C5D8D3",
+          "#8DA98F",
+          "#E2A27E",
+          "#46596A"
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,63 @@
+// The one place that knows which image service is used (a FLUX model through its maker's API, Jordan's choice in #44).
+// Changing service later means changing this file only. The key comes from the environment (IMAGE_API_KEY); agents never handle it.
+// The request shape (create a job, poll it, download the result) follows the maker's public API as last known;
+// check its current documentation before the first real run, as names and prices change.
+
+/** The image service adapter: `generate({ prompt, seed })` returns `{ png: Buffer, costUsd }`. */
+export function fluxAdapter(image, apiKey, { fetchImpl = fetch, sleep = (ms) => new Promise((r) => globalThis.setTimeout(r, ms)), maxPolls = 60 } = {}) {
+  if (!apiKey) throw new Error('IMAGE_API_KEY is not set in the environment');
+  return {
+    async generate({ prompt, seed }) {
+      const create = await fetchImpl(`${image.baseUrl}/v1/${image.model}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-key': apiKey },
+        body: JSON.stringify({ prompt, seed, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2 }),
+      });
+      if (!create.ok) throw new Error(`image service returned ${create.status}`);
+      const job = await create.json();
+      for (let i = 0; i < maxPolls; i++) {
+        const poll = await fetchImpl(job.polling_url ?? `${image.baseUrl}/v1/get_result?id=${encodeURIComponent(job.id)}`, { headers: { 'x-key': apiKey } });
+        if (!poll.ok) throw new Error(`image service returned ${poll.status} while waiting`);
+        const r = await poll.json();
+        if (r.status === 'Ready') {
+          const img = await fetchImpl(r.result.sample);
+          if (!img.ok) throw new Error(`image download returned ${img.status}`);
+          return { png: Buffer.from(await img.arrayBuffer()), costUsd: image.pricePerImageUsd };
+        }
+        if (r.status !== 'Pending' && r.status !== 'Queued' && r.status !== 'Processing') throw new Error(`image service reported ${r.status}`);
+        await sleep(1500);
+      }
+      throw new Error('image service did not finish in time');
+    },
+  };
+}
+
+/** Checks an image with a vision model: no faces, no banned imagery. Returns `{ ok, reasons, costUsd }`. */
+export function visionChecker(image, apiKey, model, { fetchImpl = fetch } = {}) {
+  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in the environment');
+  return {
+    async check({ png, rules }) {
+      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          max_tokens: image.checkerMaxOutputTokens,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
+            { type: 'text', text: `${rules}\n\nReply with JSON only: {"ok": true|false, "reasons": ["..."]}. ok is false if any rule is broken.` },
+          ] }],
+        }),
+      });
+      if (!res.ok) throw new Error(`image check failed: ${res.status}`);
+      const j = await res.json();
+      const text = j.content.map((c) => c.text ?? '').join('');
+      const m = /\{[\s\S]*\}/.exec(text);
+      let v;
+      try { v = JSON.parse(m?.[0] ?? ''); } catch { v = { ok: false, reasons: ['the check did not give a readable answer'] }; }
+      const p = image.checkerPricing;
+      const costUsd = (j.usage.input_tokens * p.inputPerMTokUsd + j.usage.output_tokens * p.outputPerMTokUsd) / 1e6;
+      return { ok: v.ok === true, reasons: Array.isArray(v.reasons) ? v.reasons.map(String) : [], costUsd };
+    },
+  };
+}
