@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">The Path from the Cove in late afternoon: a worn path of flat stones and red earth climbing gently between umbrella pines and olive trees, with patches of sun and shade. Drawn in code by an AI model.</title>
+  <rect width="400" height="300" fill="#F2E9D8"/>
+  <rect width="400" height="120" fill="#D98B5F" fill-opacity="0.25"/>
+  <circle cx="320" cy="50" r="22" fill="#D98B5F" fill-opacity="0.8"/>
+  <path d="M0 150C80 120 160 130 240 118S360 120 400 112V300H0Z" fill="#4F6B52" fill-opacity="0.6"/>
+  <path d="M0 190C90 170 200 175 400 160V300H0Z" fill="#4F6B52"/>
+  <path d="M120 300C150 260 170 235 210 215S290 175 400 168V190C320 196 270 220 245 245S220 285 230 300Z" fill="#D98B5F"/>
+  <g fill="#F2E9D8"><ellipse cx="190" cy="262" rx="14" ry="5"/><ellipse cx="238" cy="232" rx="12" ry="4"/><ellipse cx="290" cy="205" rx="10" ry="3.5"/><ellipse cx="205" cy="288" rx="10" ry="4"/></g>
+  <g fill="#3F4A5E"><rect x="58" y="80" width="7" height="90"/><rect x="330" y="84" width="6" height="70"/></g>
+  <g fill="#4F6B52"><ellipse cx="62" cy="76" rx="52" ry="16"/><ellipse cx="333" cy="80" rx="42" ry="13"/></g>
+  <g fill="#5BA7A3" fill-opacity="0.8"><ellipse cx="130" cy="176" rx="30" ry="14"/><rect x="127" y="176" width="5" height="22" fill="#3F4A5E"/></g>
+  <path d="M60 215c40 12 50 40 20 70M20 250c20 8 24 24 10 40" fill="none" stroke="#3F4A5E" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#D98B5F"><circle cx="270" cy="270" r="4"/><circle cx="285" cy="278" r="3"/><circle cx="350" cy="236" r="4"/></g>
+  <text x="392" y="292" text-anchor="end" font-family="system-ui, sans-serif" font-size="9" fill="#3F4A5E">Drawn in code by an AI model</text>
+</svg>

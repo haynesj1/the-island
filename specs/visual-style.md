@@ -29,6 +29,7 @@ Before any picture is made for release, Jordan sees samples and chooses.
 - That gives nine pictures. For each style the trial also proposes a **palette of five colours** for the screens, and a **mock of the home screen at 375 px** drawn with it, so pictures and screens are judged together.
 - The trial arrives as a pull request with a contact sheet: a table of places by styles. Jordan replies with a letter, or asks for another round with what to change. Nothing in the trial is published.
 - Which image service makes the pictures is Jordan's choice (#44); he adds its key.
+- A fourth candidate, "B drawn in code", is shown beside the others: the same three places as flat SVG illustrations written by hand (Jordan, 30 November, #44).
 
 ## Fixed settings
 
