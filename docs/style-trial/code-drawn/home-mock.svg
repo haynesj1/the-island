@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="375" height="667" viewBox="0 0 375 667" role="img" aria-label="Home screen mock, drawn in code. Today's place, the cove, with a button to begin.">
+  <rect width="375" height="667" fill="#F2E9D8"/>
+  <text x="24" y="64" font-family="system-ui, sans-serif" font-size="28" fill="#3F4A5E">The Island</text>
+  <text x="24" y="92" font-family="system-ui, sans-serif" font-size="15" fill="#3F4A5E">Today's place: The Cove</text>
+  <svg x="24" y="116" width="327" height="245" viewBox="0 0 400 300"><rect width="400" height="300" fill="#D98B5F" fill-opacity="0.35"/><circle cx="86" cy="86" r="30" fill="#D98B5F"/><path d="M0 150L40 128L110 140L180 150V200H0Z" fill="#4F6B52"/><path d="M400 140L340 120L280 140L230 160V200H400Z" fill="#4F6B52" fill-opacity="0.85"/><path d="M0 190C100 180 300 180 400 190V300H0Z" fill="#5BA7A3"/><path d="M0 240C130 228 270 228 400 240V300H0Z" fill="#F2E9D8"/></svg>
+  <text x="24" y="400" font-family="system-ui, sans-serif" font-size="14" fill="#3F4A5E">A short relaxation session, about ten minutes.</text>
+  <rect x="24" y="424" width="327" height="52" rx="26" fill="#4F6B52"/>
+  <text x="187.5" y="456" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" fill="#F2E9D8">Listen</text>
+  <rect x="24" y="496" width="327" height="52" rx="26" fill="none" stroke="#5BA7A3" stroke-width="2"/>
+  <text x="187.5" y="528" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" fill="#3F4A5E">How calm do I feel now?</text>
+  <text x="24" y="630" font-family="system-ui, sans-serif" font-size="12" fill="#3F4A5E">Drawn in code by an AI model</text>
+</svg>
