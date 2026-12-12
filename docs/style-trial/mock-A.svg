@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="375" height="667" viewBox="0 0 375 667" role="img" aria-label="Home screen mock">
+<title>Home screen mock, style A: Soft watercolour</title>
+<rect width="375" height="667" fill="#F3EEE4"/>
+<text x="24" y="64" font-family="system-ui, sans-serif" font-size="28" fill="#4F6A74">The Island</text>
+<text x="24" y="92" font-family="system-ui, sans-serif" font-size="15" fill="#4F6A74">Today's place: The Cove</text>
+<rect x="24" y="116" width="327" height="245" rx="12" fill="#CFE3E1"/>
+<rect x="24" y="392" width="327" height="64" rx="12" fill="#9DB8A4"/>
+<text x="44" y="430" font-family="system-ui, sans-serif" font-size="17" fill="#4F6A74">Today's session</text>
+<rect x="24" y="480" width="327" height="52" rx="26" fill="#E8B9A0"/>
+<text x="187.5" y="512" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" fill="#4F6A74">Begin</text>
+<rect x="24" y="552" width="327" height="40" rx="12" fill="#CFE3E1"/>
+<text x="24" y="630" font-family="system-ui, sans-serif" font-size="12" fill="#4F6A74">AI-generated image</text>
+</svg>
