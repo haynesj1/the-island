@@ -54,6 +54,15 @@
     "checkerMaxOutputTokens": 2000,
     "checkerInputTokensPerImage": 1600,
     "trialCapUsd": 3,
+    "trialPlaceIds": [
+      "cove-in-the-morning",
+      "pine-shade",
+      "olive-terraces",
+      "whitewashed-lanes",
+      "harbour-taverna",
+      "shepherds-track",
+      "thyme-slope"
+    ],
     "maxRegenerations": 2,
     "credit": "AI-generated image",
     "styles": [

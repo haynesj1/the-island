@@ -10,8 +10,20 @@ import { fluxAdapter, visionChecker } from './lib/image-adapter.mjs';
 
 export class CostCapError extends Error {}
 
-/** The first place listed in each of the first three regions. */
-export function pickPlaces(data, count = 3) {
+/**
+ * The places a round shows: those named in `ids` (in that order), or else the first place listed in each of the first three regions.
+ * @param {{ regions: any[], places: any[] }} data
+ * @param {number} [count]
+ * @param {string[] | null} [ids]
+ */
+export function pickPlaces(data, count = 3, ids = null) {
+  if (Array.isArray(ids) && ids.length) {
+    return ids.map((id) => {
+      const p = data.places.find((x) => x.id === id);
+      if (!p) throw new Error(`image.trialPlaceIds names "${id}", which is not a place in content/places.json`);
+      return p;
+    });
+  }
   return data.regions.slice(0, count).map((r) => data.places.find((p) => p.region === r.id)).filter(Boolean);
 }
 
@@ -160,7 +172,8 @@ export function findCodeDrawn(dir, places) {
 /** Run the whole trial into `outDir`. Returns `{ results, spentUsd, stoppedEarly }`. */
 export async function runTrial({ data, config, adapter, checker, outDir, log = console.error }) {
   const { image } = config;
-  const places = pickPlaces(data);
+  // A round can name its own places (image.trialPlaceIds); without that, the first place of the first three regions.
+  const places = pickPlaces(data, 3, image.trialPlaceIds);
   const budget = makeBudget(image.trialCapUsd);
   const imgDir = join(outDir, 'images');
   mkdirSync(imgDir, { recursive: true });
