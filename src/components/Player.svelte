@@ -165,13 +165,13 @@
 </section>
 
 <style>
-  .player { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid #b9c9c4; border-radius: 0.75rem; }
+  .player { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; }
   h2 { margin: 0 0 0.5rem; font-size: 1.125rem; }
   p { margin: 0 0 1rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  button { font: inherit; padding: 0.6rem 1.25rem; border-radius: 999px; border: 1px solid #2f5d57; background: #fff; color: #2f5d57; min-height: 44px; cursor: pointer; }
+  button { font: inherit; padding: 0.6rem 1.25rem; border-radius: 999px; border: 1px solid var(--accent); background: var(--bg); color: var(--text); min-height: 44px; cursor: pointer; }
   .scale { min-width: 44px; padding: 0.6rem 0; }
-  .scale[aria-pressed='true'] { background: #2f5d57; color: #fff; }
+  .scale[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
   .gap { margin-top: 1.25rem; }
   .share { margin: 0 0 1rem; }
   .setting { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }

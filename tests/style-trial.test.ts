@@ -7,7 +7,70 @@ import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const fileConfig = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 // Most tests run the default round (three places); the round named in the file is tested on its own below.
-const config = { ...fileConfig, image: { ...fileConfig.image, trialPlaceIds: undefined, trialStyleIds: undefined, styles: fileConfig.image.styles.slice(0, 3) } };
+// The trial's own sample styles live here: the app's config holds only the chosen style (C), so the trial script is tested with these.
+const sampleStyles = [
+  {
+    "id": "A",
+    "name": "Soft watercolour",
+    "sentence": "Soft watercolour: loose washes, pale paper showing through, no hard outlines.",
+    "palette": [
+      "#F3EEE4",
+      "#CFE3E1",
+      "#9DB8A4",
+      "#E8B9A0",
+      "#4F6A74"
+    ]
+  },
+  {
+    "id": "B",
+    "name": "Flat illustration",
+    "sentence": "Flat illustration: simple shapes in a small muted palette, like cut paper.",
+    "palette": [
+      "#F1EAD9",
+      "#BFD3CF",
+      "#7F9F8B",
+      "#D98E73",
+      "#3F5560"
+    ]
+  },
+  {
+    "id": "C",
+    "name": "Gentle painted light",
+    "sentence": "Gentle painted light: gouache-like, soft edges, a little more depth and warmth.",
+    "palette": [
+      "#F4E9D6",
+      "#C5D8D3",
+      "#8DA98F",
+      "#E2A27E",
+      "#46596A"
+    ]
+  },
+  {
+    "id": "D",
+    "name": "Painted animation backdrop",
+    "sentence": "Painted animation backdrop: a hand-painted background from a hand-drawn animated film, soft brushed skies, simple rounded forms, gentle warm light, no outlines.",
+    "palette": [
+      "#F5EBD8",
+      "#BFDCD9",
+      "#8FB08A",
+      "#E9A77C",
+      "#44586A"
+    ]
+  },
+  {
+    "id": "E",
+    "name": "Woodblock print",
+    "sentence": "Woodblock print: flat areas of softly graded colour with fine outlines and visible paper grain, in the manner of a traditional landscape print, in warm tones.",
+    "palette": [
+      "#F2E8D5",
+      "#B9CFCB",
+      "#86A088",
+      "#D9906C",
+      "#3A4A58"
+    ]
+  }
+];
+const config = { ...fileConfig, image: { ...fileConfig.image, styles: sampleStyles.slice(0, 3) } };
 const data = JSON.parse(readFileSync('content/places.json', 'utf8'));
 const { image } = config;
 const png = Buffer.from('fake-png');
@@ -39,36 +102,24 @@ describe('pickPlaces', () => {
   it('stops on a place that does not exist', () => {
     expect(() => pickPlaces(data, 3, ['the-cove', 'no-such-place'])).toThrow(/"no-such-place", which is not a place/);
   });
-  it('the round in the config is the ten places of the first two rounds, from all four regions', () => {
-    const ids: string[] = fileConfig.image.trialPlaceIds;
-    expect(ids).toEqual(['the-cove', 'cove-in-the-morning', 'pine-shade', 'path-from-the-cove', 'olive-terraces', 'the-harbour', 'harbour-taverna', 'whitewashed-lanes', 'shepherds-track', 'thyme-slope']);
-    expect(new Set(pickPlaces(data, 3, ids).map((p: { region: string }) => p.region)).size).toBe(4);
-  });
   it('takes the styles a round names, every style without a list, and stops on one that does not exist', () => {
-    const all = fileConfig.image.styles;
+    const all = sampleStyles;
     expect(pickStyles(all, ['E', 'A']).map((x: { id: string }) => x.id)).toEqual(['E', 'A']);
     expect(pickStyles(all)).toBe(all);
     expect(pickStyles(all, [])).toBe(all);
     expect(() => pickStyles(all, ['Z'])).toThrow(/"Z", which is not a style/);
   });
-  it('styles A to C are unchanged, and D and E each have a name, a sentence and five colours', () => {
-    const all: { id: string; name: string; sentence: string; palette: string[] }[] = fileConfig.image.styles;
-    expect(all.map((x) => `${x.id}. ${x.name}`)).toEqual(['A. Soft watercolour', 'B. Flat illustration', 'C. Gentle painted light', 'D. Painted animation backdrop', 'E. Woodblock print']);
-    for (const x of all) { expect(x.sentence.startsWith(`${x.name}: `)).toBe(true); expect(x.palette).toHaveLength(5); for (const c of x.palette) expect(c).toMatch(/^#[0-9A-F]{6}$/i); }
-    expect(new Set(all.map((x) => x.sentence)).size).toBe(5);
-    expect(fileConfig.image.trialStyleIds).toEqual(['D', 'E']);
-  });
-  it('a full run of the round in the config makes 20 pictures in styles D and E only, within the cap', async () => {
+  it('a full run of a round that names its places and styles makes only those pictures', async () => {
     const out = tmp();
     const adapter = fakeAdapter();
-    const r = await runTrial({ data, config: fileConfig, adapter, checker: fakeChecker([true]), outDir: out, log: () => {} });
-    expect(adapter.calls).toHaveLength(20);
+    const ids = ['the-cove', 'thyme-slope'];
+    const round = { ...fileConfig, image: { ...fileConfig.image, styles: sampleStyles, trialPlaceIds: ids, trialStyleIds: ['D', 'E'] } };
+    const r = await runTrial({ data, config: round, adapter, checker: fakeChecker([true]), outDir: out, log: () => {} });
+    expect(adapter.calls).toHaveLength(4);
     expect(r.stoppedEarly).toBe(false);
     const sheet = readFileSync(join(out, 'README.md'), 'utf8');
-    for (const id of fileConfig.image.trialPlaceIds) for (const st of ['D', 'E']) expect(sheet).toContain(`(images/${id}-${st}.png)`);
+    for (const id of ids) for (const st of ['D', 'E']) expect(sheet).toContain(`(images/${id}-${st}.png)`);
     expect(sheet).toContain('| Place | D. Painted animation backdrop | E. Woodblock print |');
-    expect(sheet).toContain('10 places in 2 styles');
-    expect(sheet).toContain('with a letter (D or E)');
     expect(existsSync(join(out, 'images', 'the-cove-A.png'))).toBe(false);
     expect(existsSync(join(out, 'mock-D.svg'))).toBe(true);
     expect(existsSync(join(out, 'mock-A.svg'))).toBe(false);
