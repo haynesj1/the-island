@@ -55,13 +55,20 @@
     "checkerInputTokensPerImage": 1600,
     "trialCapUsd": 3,
     "trialPlaceIds": [
+      "the-cove",
       "cove-in-the-morning",
       "pine-shade",
+      "path-from-the-cove",
       "olive-terraces",
-      "whitewashed-lanes",
+      "the-harbour",
       "harbour-taverna",
+      "whitewashed-lanes",
       "shepherds-track",
       "thyme-slope"
+    ],
+    "trialStyleIds": [
+      "D",
+      "E"
     ],
     "maxRegenerations": 2,
     "credit": "AI-generated image",
@@ -100,6 +107,30 @@
           "#8DA98F",
           "#E2A27E",
           "#46596A"
+        ]
+      },
+      {
+        "id": "D",
+        "name": "Painted animation backdrop",
+        "sentence": "Painted animation backdrop: a hand-painted background from a hand-drawn animated film, soft brushed skies, simple rounded forms, gentle warm light, no outlines.",
+        "palette": [
+          "#F5EBD8",
+          "#BFDCD9",
+          "#8FB08A",
+          "#E9A77C",
+          "#44586A"
+        ]
+      },
+      {
+        "id": "E",
+        "name": "Woodblock print",
+        "sentence": "Woodblock print: flat areas of softly graded colour with fine outlines and visible paper grain, in the manner of a traditional landscape print, in warm tones.",
+        "palette": [
+          "#F2E8D5",
+          "#B9CFCB",
+          "#86A088",
+          "#D9906C",
+          "#3A4A58"
         ]
       }
     ]
