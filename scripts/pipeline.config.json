@@ -42,11 +42,11 @@
   },
   "image": {
     "baseUrl": "https://api.bfl.ai",
-    "model": "flux-pro-1.1",
+    "model": "flux-2-pro",
     "seed": 1,
     "width": 1024,
     "height": 768,
-    "pricePerImageUsd": 0.04,
+    "pricePerImageUsd": 0.03,
     "checkerPricing": {
       "inputPerMTokUsd": 3,
       "outputPerMTokUsd": 15

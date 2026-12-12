@@ -163,10 +163,11 @@ describe('fluxAdapter', () => {
   const resp = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body, arrayBuffer: async () => Buffer.from('img') });
   it('creates a job, polls until ready and downloads the picture', async () => {
     const urls: string[] = [];
-    const states = [{ status: 'Pending' }, { status: 'Ready', result: { sample: 'https://cdn/x.png' } }];
-    const fetchImpl = async (url: string) => {
+    let sent: Record<string, unknown> = {};
+    const states = [{ status: 'Pending' }, { status: 'Reasoning' }, { status: 'Generating' }, { status: 'Ready', result: { sample: 'https://cdn/x.png' } }];
+    const fetchImpl = async (url: string, init?: { body?: string }) => {
       urls.push(url);
-      if (url.endsWith(`/v1/${image.model}`)) return resp({ id: 'j1', polling_url: 'https://poll/j1' });
+      if (url.endsWith(`/v1/${image.model}`)) { sent = JSON.parse(init?.body ?? '{}'); return resp({ id: 'j1', polling_url: 'https://poll/j1' }); }
       if (url === 'https://poll/j1') return resp(states.shift());
       return resp({});
     };
@@ -175,6 +176,17 @@ describe('fluxAdapter', () => {
     expect(r.png.toString()).toBe('img');
     expect(r.costUsd).toBe(image.pricePerImageUsd);
     expect(urls).toContain('https://cdn/x.png');
+    // The model the service offers now, at its own address, with the prompt used as written.
+    expect(urls[0]).toBe('https://api.bfl.ai/v1/flux-2-pro');
+    expect(sent).toEqual({ prompt: 'p', seed: 1, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2, disable_pup: true });
+    expect(states).toHaveLength(0);
+  });
+  it('stops with the state\'s name when the service refuses or fails a job', async () => {
+    for (const status of ['Request Moderated', 'Content Moderated', 'Error', 'Task not found']) {
+      const fetchImpl = async (url: string) => (url.endsWith(`/v1/${image.model}`) ? resp({ id: 'j1', polling_url: 'https://poll/j1' }) : resp({ status }));
+      const a = fluxAdapter(image, 'k', { fetchImpl: fetchImpl as never, sleep: async () => {} });
+      await expect(a.generate({ prompt: 'p', seed: 1 })).rejects.toThrow(`image service reported ${status}`);
+    }
   });
   it('needs a key, and reports a service error', async () => {
     expect(() => fluxAdapter(image, undefined)).toThrow(/IMAGE_API_KEY/);

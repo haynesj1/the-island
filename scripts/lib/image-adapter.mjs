@@ -1,7 +1,11 @@
 // The one place that knows which image service is used (a FLUX model through its maker's API, Jordan's choice in #44).
 // Changing service later means changing this file only. The key comes from the environment (IMAGE_API_KEY); agents never handle it.
-// The request shape (create a job, poll it, download the result) follows the maker's public API as last known;
-// check its current documentation before the first real run, as names and prices change.
+// The request shape (create a job, poll it, download the result) follows the maker's API reference for FLUX.2 [pro]
+// (docs.bfl.ai, read 12 Dec 2026); check it again when the model in scripts/pipeline.config.json changes.
+// FLUX.2 [pro] rewrites the prompt unless `disable_pup` is true; the fixed prompt frame and seed need it used as written.
+
+// A job that is still being made: the current names, then the two older ones.
+const WAITING = ['Pending', 'Reasoning', 'Generating', 'Queued', 'Processing'];
 
 /** The image service adapter: `generate({ prompt, seed })` returns `{ png: Buffer, costUsd }`. */
 export function fluxAdapter(image, apiKey, { fetchImpl = fetch, sleep = (ms) => new Promise((r) => globalThis.setTimeout(r, ms)), maxPolls = 60 } = {}) {
@@ -11,7 +15,7 @@ export function fluxAdapter(image, apiKey, { fetchImpl = fetch, sleep = (ms) => 
       const create = await fetchImpl(`${image.baseUrl}/v1/${image.model}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-key': apiKey },
-        body: JSON.stringify({ prompt, seed, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2 }),
+        body: JSON.stringify({ prompt, seed, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2, disable_pup: true }),
       });
       if (!create.ok) throw new Error(`image service returned ${create.status}`);
       const job = await create.json();
@@ -24,7 +28,7 @@ export function fluxAdapter(image, apiKey, { fetchImpl = fetch, sleep = (ms) => 
           if (!img.ok) throw new Error(`image download returned ${img.status}`);
           return { png: Buffer.from(await img.arrayBuffer()), costUsd: image.pricePerImageUsd };
         }
-        if (r.status !== 'Pending' && r.status !== 'Queued' && r.status !== 'Processing') throw new Error(`image service reported ${r.status}`);
+        if (!WAITING.includes(r.status)) throw new Error(`image service reported ${r.status}`);
         await sleep(1500);
       }
       throw new Error('image service did not finish in time');
