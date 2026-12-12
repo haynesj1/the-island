@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CHECK_RULES, buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
+import { CHECK_RULES, buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, pickStyles, runTrial, CostCapError } from '../scripts/style-trial.mjs';
 import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const fileConfig = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 // Most tests run the default round (three places); the round named in the file is tested on its own below.
-const config = { ...fileConfig, image: { ...fileConfig.image, trialPlaceIds: undefined } };
+const config = { ...fileConfig, image: { ...fileConfig.image, trialPlaceIds: undefined, trialStyleIds: undefined, styles: fileConfig.image.styles.slice(0, 3) } };
 const data = JSON.parse(readFileSync('content/places.json', 'utf8'));
 const { image } = config;
 const png = Buffer.from('fake-png');
@@ -39,22 +39,39 @@ describe('pickPlaces', () => {
   it('stops on a place that does not exist', () => {
     expect(() => pickPlaces(data, 3, ['the-cove', 'no-such-place'])).toThrow(/"no-such-place", which is not a place/);
   });
-  it('the round in the config is seven real places from all four regions, none of them in the first round', () => {
+  it('the round in the config is the ten places of the first two rounds, from all four regions', () => {
     const ids: string[] = fileConfig.image.trialPlaceIds;
-    expect(ids).toEqual(['cove-in-the-morning', 'pine-shade', 'olive-terraces', 'whitewashed-lanes', 'harbour-taverna', 'shepherds-track', 'thyme-slope']);
-    const picked = pickPlaces(data, 3, ids);
-    expect(new Set(picked.map((p: { region: string }) => p.region)).size).toBe(4);
-    for (const first of ['the-cove', 'path-from-the-cove', 'the-harbour']) expect(ids).not.toContain(first);
+    expect(ids).toEqual(['the-cove', 'cove-in-the-morning', 'pine-shade', 'path-from-the-cove', 'olive-terraces', 'the-harbour', 'harbour-taverna', 'whitewashed-lanes', 'shepherds-track', 'thyme-slope']);
+    expect(new Set(pickPlaces(data, 3, ids).map((p: { region: string }) => p.region)).size).toBe(4);
   });
-  it('a full run of the round in the config makes 21 pictures within the cap', async () => {
+  it('takes the styles a round names, every style without a list, and stops on one that does not exist', () => {
+    const all = fileConfig.image.styles;
+    expect(pickStyles(all, ['E', 'A']).map((x: { id: string }) => x.id)).toEqual(['E', 'A']);
+    expect(pickStyles(all)).toBe(all);
+    expect(pickStyles(all, [])).toBe(all);
+    expect(() => pickStyles(all, ['Z'])).toThrow(/"Z", which is not a style/);
+  });
+  it('styles A to C are unchanged, and D and E each have a name, a sentence and five colours', () => {
+    const all: { id: string; name: string; sentence: string; palette: string[] }[] = fileConfig.image.styles;
+    expect(all.map((x) => `${x.id}. ${x.name}`)).toEqual(['A. Soft watercolour', 'B. Flat illustration', 'C. Gentle painted light', 'D. Painted animation backdrop', 'E. Woodblock print']);
+    for (const x of all) { expect(x.sentence.startsWith(`${x.name}: `)).toBe(true); expect(x.palette).toHaveLength(5); for (const c of x.palette) expect(c).toMatch(/^#[0-9A-F]{6}$/i); }
+    expect(new Set(all.map((x) => x.sentence)).size).toBe(5);
+    expect(fileConfig.image.trialStyleIds).toEqual(['D', 'E']);
+  });
+  it('a full run of the round in the config makes 20 pictures in styles D and E only, within the cap', async () => {
     const out = tmp();
     const adapter = fakeAdapter();
     const r = await runTrial({ data, config: fileConfig, adapter, checker: fakeChecker([true]), outDir: out, log: () => {} });
-    expect(adapter.calls).toHaveLength(21);
+    expect(adapter.calls).toHaveLength(20);
     expect(r.stoppedEarly).toBe(false);
-    expect(existsSync(join(out, 'images', 'thyme-slope-C.png'))).toBe(true);
     const sheet = readFileSync(join(out, 'README.md'), 'utf8');
-    for (const id of fileConfig.image.trialPlaceIds) expect(sheet).toContain(`(images/${id}-A.png)`);
+    for (const id of fileConfig.image.trialPlaceIds) for (const st of ['D', 'E']) expect(sheet).toContain(`(images/${id}-${st}.png)`);
+    expect(sheet).toContain('| Place | D. Painted animation backdrop | E. Woodblock print |');
+    expect(sheet).toContain('10 places in 2 styles');
+    expect(sheet).toContain('with a letter (D or E)');
+    expect(existsSync(join(out, 'images', 'the-cove-A.png'))).toBe(false);
+    expect(existsSync(join(out, 'mock-D.svg'))).toBe(true);
+    expect(existsSync(join(out, 'mock-A.svg'))).toBe(false);
   });
 });
 
@@ -142,6 +159,8 @@ describe('contact sheet', () => {
   it('reports a rejected picture and the cost', () => {
     expect(sheet).toContain('Rejected after 3 tries: a face');
     expect(sheet).toContain('US$1.23 (limit US$3)');
+    expect(sheet).toContain('3 places in 3 styles');
+    expect(sheet).toContain('with a letter (A, B or C)');
     expect(sheet).not.toContain('rejected/');
   });
   it('shows a rejected picture under its reasons when the picture was saved', () => {

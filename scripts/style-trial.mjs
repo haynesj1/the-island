@@ -11,6 +11,20 @@ import { fluxAdapter, visionChecker } from './lib/image-adapter.mjs';
 export class CostCapError extends Error {}
 
 /**
+ * The styles a round shows: those named in `ids` (in that order), or else every style.
+ * @param {{ id: string }[]} styles
+ * @param {string[] | null} [ids]
+ */
+export function pickStyles(styles, ids = null) {
+  if (!Array.isArray(ids) || !ids.length) return styles;
+  return ids.map((id) => {
+    const st = styles.find((x) => x.id === id);
+    if (!st) throw new Error(`image.trialStyleIds names "${id}", which is not a style in image.styles`);
+    return st;
+  });
+}
+
+/**
  * The places a round shows: those named in `ids` (in that order), or else the first place listed in each of the first three regions.
  * @param {{ regions: any[], places: any[] }} data
  * @param {number} [count]
@@ -140,9 +154,9 @@ export function contactSheet({ places, styles, results, codeDrawn = {}, credit, 
   return [
     '# Style trial',
     '',
-    'Three places in three styles, each style with a five-colour palette and a home-screen mock, so pictures and screens can be judged together. Nothing here is published to the app. Every picture is ' + credit.toLowerCase() + '.',
+    `${places.length} places in ${styles.length} styles, each style with a five-colour palette and a home-screen mock, so pictures and screens can be judged together. Nothing here is published to the app. Every picture is ${credit.toLowerCase()}.`,
     '',
-    '**To choose:** reply on this pull request with a letter (A, B or C' + (hasCode ? ', or "B drawn in code"' : '') + '), or ask for another round and say what to change.',
+    '**To choose:** reply on this pull request with a letter (' + styles.map((s) => s.id).join(', ').replace(/, ([^,]*)$/, ' or $1') + (hasCode ? ', or "B drawn in code"' : '') + '), or ask for another round and say what to change.',
     '',
     table,
     '',
@@ -174,6 +188,7 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
   const { image } = config;
   // A round can name its own places (image.trialPlaceIds); without that, the first place of the first three regions.
   const places = pickPlaces(data, 3, image.trialPlaceIds);
+  const styles = pickStyles(image.styles, image.trialStyleIds);
   const budget = makeBudget(image.trialCapUsd);
   const imgDir = join(outDir, 'images');
   mkdirSync(imgDir, { recursive: true });
@@ -183,7 +198,7 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
   try {
     for (const place of places) {
       results[place.id] = {};
-      for (const style of image.styles) {
+      for (const style of styles) {
         const r = await makeChecked({ prompt: buildPrompt(place, data.island, style), seed: image.seed, adapter, checker, budget, image });
         if (r.status === 'kept') writeFileSync(join(imgDir, `${place.id}-${style.id}.png`), r.png);
         const shown = r.status === 'rejected' && Boolean(r.png);
@@ -198,11 +213,11 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
     log(e.message);
   }
   const first = places[0];
-  for (const style of image.styles) {
+  for (const style of styles) {
     const kept = results[first.id]?.[style.id]?.status === 'kept';
     writeFileSync(join(outDir, `mock-${style.id}.svg`), homeMock(style, first, kept ? `data:image/png;base64,${readFileSync(join(imgDir, `${first.id}-${style.id}.png`)).toString('base64')}` : null, image.credit));
   }
-  const sheet = contactSheet({ places, styles: image.styles, results, codeDrawn: findCodeDrawn(join(outDir, 'code-drawn'), places), credit: image.credit, spentUsd: budget.total(), capUsd: image.trialCapUsd });
+  const sheet = contactSheet({ places, styles, results, codeDrawn: findCodeDrawn(join(outDir, 'code-drawn'), places), credit: image.credit, spentUsd: budget.total(), capUsd: image.trialCapUsd });
   writeFileSync(join(outDir, 'README.md'), sheet);
   log(`cost of this run: US$${budget.total().toFixed(2)} (limit US$${image.trialCapUsd})`);
   return { results, spentUsd: budget.total(), stoppedEarly };
