@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { CHECK_RULES, buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
 import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
-const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
+const fileConfig = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
+// Most tests run the default round (three places); the round named in the file is tested on its own below.
+const config = { ...fileConfig, image: { ...fileConfig.image, trialPlaceIds: undefined } };
 const data = JSON.parse(readFileSync('content/places.json', 'utf8'));
 const { image } = config;
 const png = Buffer.from('fake-png');
@@ -29,6 +31,30 @@ describe('pickPlaces', () => {
     const picked = pickPlaces(data);
     expect(picked.map((p: { id: string }) => p.id)).toEqual(['the-cove', 'path-from-the-cove', 'the-harbour']);
     expect(new Set(picked.map((p: { region: string }) => p.region)).size).toBe(3);
+  });
+  it('takes the places a round names, in that order', () => {
+    expect(pickPlaces(data, 3, ['thyme-slope', 'the-cove']).map((p: { id: string }) => p.id)).toEqual(['thyme-slope', 'the-cove']);
+    expect(pickPlaces(data, 3, []).map((p: { id: string }) => p.id)).toEqual(['the-cove', 'path-from-the-cove', 'the-harbour']);
+  });
+  it('stops on a place that does not exist', () => {
+    expect(() => pickPlaces(data, 3, ['the-cove', 'no-such-place'])).toThrow(/"no-such-place", which is not a place/);
+  });
+  it('the round in the config is seven real places from all four regions, none of them in the first round', () => {
+    const ids: string[] = fileConfig.image.trialPlaceIds;
+    expect(ids).toEqual(['cove-in-the-morning', 'pine-shade', 'olive-terraces', 'whitewashed-lanes', 'harbour-taverna', 'shepherds-track', 'thyme-slope']);
+    const picked = pickPlaces(data, 3, ids);
+    expect(new Set(picked.map((p: { region: string }) => p.region)).size).toBe(4);
+    for (const first of ['the-cove', 'path-from-the-cove', 'the-harbour']) expect(ids).not.toContain(first);
+  });
+  it('a full run of the round in the config makes 21 pictures within the cap', async () => {
+    const out = tmp();
+    const adapter = fakeAdapter();
+    const r = await runTrial({ data, config: fileConfig, adapter, checker: fakeChecker([true]), outDir: out, log: () => {} });
+    expect(adapter.calls).toHaveLength(21);
+    expect(r.stoppedEarly).toBe(false);
+    expect(existsSync(join(out, 'images', 'thyme-slope-C.png'))).toBe(true);
+    const sheet = readFileSync(join(out, 'README.md'), 'utf8');
+    for (const id of fileConfig.image.trialPlaceIds) expect(sheet).toContain(`(images/${id}-A.png)`);
   });
 });
 
