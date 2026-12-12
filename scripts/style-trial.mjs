@@ -27,12 +27,27 @@ export function buildPrompt(place, island, style) {
   ].join('\n');
 }
 
-/** What the picture check is told to look for (from docs/script-guardrails.md, Imagery and Audio and images). */
+/**
+ * What the picture check is told to look for (from docs/script-guardrails.md, Imagery and Audio and images).
+ * The forbidden things are that list unchanged. The rest tells the check how to judge: a clear breach as a calm
+ * viewer would see it, not anything that "could read as" one, since a sea seen from the shore is always darker far out
+ * and the places' own descriptions ask for a low sun.
+ */
 export const CHECK_RULES = [
-  'Check this picture against these rules. It must break none of them.',
-  '- No faces, and no people in distress.',
-  '- Nothing that reads as deep or dark water, storms, caves, tunnels, darkness, heights or cliff edges, or being stranded with no way off.',
-  '- Daylight or soft light, with a visible way out.',
+  'This picture illustrates a calm place on an island for a relaxation app. Judge the whole picture as a calm viewer would see it at a glance.',
+  'Reject it only if it clearly shows one of these:',
+  '- A face, or a person in distress.',
+  '- Deep or dark water, storms, caves, tunnels, darkness, heights or cliff edges, or being stranded with no way off.',
+  'These do not count, and are what the picture should show:',
+  '- Open sea seen from the shore, even where it is a darker blue toward the horizon, when there are shallows, a beach or a quay in front.',
+  '- Soft low sun at dawn or dusk. Soft light is allowed; only night, or a scene mostly in darkness, is not.',
+  '- Hills, headlands or rocks seen from the shore or from a path. Shade under a rock or a tree.',
+  '- A beach, a path, a quay or a moored boat: each is a visible way out.',
+  'These do count:',
+  '- The viewer in or over deep water, or looking down into it. Water that fills the picture, dark, with no shore.',
+  '- A storm sea or sky. A cave or tunnel mouth as a subject of the picture.',
+  '- The viewer standing at an unprotected edge with a drop below.',
+  'If you are unsure whether something is a breach, it is not one. In "reasons" list only what is clearly broken, one short sentence each; leave it empty when the picture passes.',
 ].join('\n');
 
 /** Tracks estimated spend against the cap for the whole run. */

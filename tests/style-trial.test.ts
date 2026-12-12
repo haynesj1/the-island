@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
+import { CHECK_RULES, buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, runTrial, CostCapError } from '../scripts/style-trial.mjs';
 import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
@@ -141,6 +141,21 @@ describe('contact sheet', () => {
     mkdirSync(join(d, 'code-drawn'));
     writeFileSync(join(d, 'code-drawn', 'the-cove.svg'), '<svg/>');
     expect(findCodeDrawn(join(d, 'code-drawn'), places)).toEqual({ 'the-cove': 'the-cove.svg' });
+  });
+});
+
+describe('what the picture check is told', () => {
+  it('keeps every forbidden thing from the guardrails', () => {
+    for (const w of ['face', 'person in distress', 'Deep or dark water', 'storms', 'caves', 'tunnels', 'darkness', 'heights or cliff edges', 'stranded with no way off']) expect(CHECK_RULES).toContain(w);
+  });
+  it('asks for clear breaches only, and says what a calm shoreline scene may show', () => {
+    expect(CHECK_RULES).toContain('Reject it only if it clearly shows');
+    expect(CHECK_RULES).toContain('If you are unsure whether something is a breach, it is not one.');
+    for (const w of ['darker blue toward the horizon', 'Soft low sun at dawn or dusk', 'Hills, headlands or rocks seen from the shore', 'Shade under a rock', 'a visible way out']) expect(CHECK_RULES).toContain(w);
+  });
+  it('still names what counts, and asks for reasons only when something is broken', () => {
+    for (const w of ['in or over deep water', 'no shore', 'storm sea or sky', 'cave or tunnel mouth', 'unprotected edge with a drop']) expect(CHECK_RULES).toContain(w);
+    expect(CHECK_RULES).toContain('leave it empty when the picture passes');
   });
 });
 
