@@ -41,8 +41,6 @@ const { title = SITE_NAME } = Astro.props;
     --leaf: #8DA98F;
     --warm: #E2A27E;
     --ink: #46596A;
-    /* Dark theme: the same palette on a deep ink ground; no pure black or white. */
-    --night: #1F2933;
     --bg: var(--paper);
     --text: var(--ink);
     --surface: var(--water);
@@ -53,12 +51,12 @@ const { title = SITE_NAME } = Astro.props;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: var(--night);
+      --bg: var(--ink);
       --text: var(--paper);
-      --surface: var(--night);
+      --surface: var(--ink);
       --border: var(--leaf);
       --accent: var(--water);
-      --on-accent: var(--night);
+      --on-accent: var(--ink);
       --focus: var(--warm);
     }
   }
