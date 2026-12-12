@@ -51,7 +51,7 @@
       "inputPerMTokUsd": 3,
       "outputPerMTokUsd": 15
     },
-    "checkerMaxOutputTokens": 300,
+    "checkerMaxOutputTokens": 2000,
     "checkerInputTokensPerImage": 1600,
     "trialCapUsd": 3,
     "maxRegenerations": 2,
