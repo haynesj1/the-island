@@ -77,6 +77,8 @@ describe('makeChecked retry rule', () => {
     expect(r.attempts).toBe(3);
     expect(adapter.calls).toHaveLength(3);
     expect(r.reasons).toEqual(['a face', 'a face', 'a face']);
+    // The last rejected picture comes back, so it can be shown for review.
+    expect((r as unknown as { png: Buffer }).png).toEqual(png);
   });
 });
 
@@ -114,6 +116,14 @@ describe('contact sheet', () => {
   it('reports a rejected picture and the cost', () => {
     expect(sheet).toContain('Rejected after 3 tries: a face');
     expect(sheet).toContain('US$1.23 (limit US$3)');
+    expect(sheet).not.toContain('rejected/');
+  });
+  it('shows a rejected picture under its reasons when the picture was saved', () => {
+    const r2 = { ...results, 'the-cove': { ...results['the-cove'], B: { status: 'rejected', attempts: 3, reasons: ['a face'], shown: true } } };
+    const s2 = contactSheet({ places, styles: image.styles, results: r2, credit: image.credit, spentUsd: 0, capUsd: 3 });
+    expect(s2).toContain('Rejected after 3 tries: a face<br>![The Cove, flat illustration style, rejected by the picture check. AI-generated image.](rejected/the-cove-B.png)');
+    expect(s2).toContain('shown for review only');
+    expect(s2).not.toContain('images/the-cove-B.png');
   });
   it('shows each palette and mock', () => {
     for (const s of image.styles) { expect(sheet).toContain(`mock-${s.id}.svg`); for (const c of s.palette) expect(sheet).toContain(c); }
@@ -156,6 +166,16 @@ describe('runTrial writes the trial folder', () => {
     for (const p of ['the-cove', 'path-from-the-cove', 'the-harbour']) for (const s of ['A', 'B', 'C']) expect(existsSync(join(out, 'images', `${p}-${s}.png`))).toBe(true);
     for (const s of ['A', 'B', 'C']) expect(existsSync(join(out, `mock-${s}.svg`))).toBe(true);
     expect(existsSync(join(out, 'README.md'))).toBe(true);
+    expect(existsSync(join(out, 'rejected'))).toBe(false);
+  });
+  it('saves a rejected picture apart from the kept ones, and keeps it out of the mock', async () => {
+    const out = tmp();
+    const r = await runTrial({ data, config, adapter: fakeAdapter(), checker: fakeChecker([false]), outDir: out, log: () => {} });
+    expect(existsSync(join(out, 'rejected', 'the-cove-A.png'))).toBe(true);
+    expect(existsSync(join(out, 'images', 'the-cove-A.png'))).toBe(false);
+    expect((r.results as Record<string, Record<string, object>>)['the-cove'].A).toMatchObject({ status: 'rejected', shown: true });
+    expect(readFileSync(join(out, 'README.md'), 'utf8')).toContain('(rejected/the-cove-A.png)');
+    expect(readFileSync(join(out, 'mock-A.svg'), 'utf8')).not.toContain('data:image/png');
   });
 });
 

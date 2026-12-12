@@ -53,6 +53,7 @@ export async function makeChecked({ prompt, seed, adapter, checker, budget, imag
   const reasons = [];
   const checkEst = (image.checkerInputTokensPerImage * image.checkerPricing.inputPerMTokUsd + image.checkerMaxOutputTokens * image.checkerPricing.outputPerMTokUsd) / 1e6;
   const attempts = image.maxRegenerations + 1;
+  let last = null;
   for (let n = 1; n <= attempts; n++) {
     budget.ensure(image.pricePerImageUsd + checkEst);
     const made = await adapter.generate({ prompt, seed: seed + n - 1 });
@@ -61,8 +62,10 @@ export async function makeChecked({ prompt, seed, adapter, checker, budget, imag
     budget.record(verdict.costUsd);
     if (verdict.ok) return { status: 'kept', png: made.png, attempts: n, reasons: [] };
     reasons.push(...verdict.reasons);
+    last = made.png;
   }
-  return { status: 'rejected', attempts, reasons };
+  // The last rejected picture is handed back so Jordan can see what the check turned down; it is never used in the app or a mock.
+  return { status: 'rejected', attempts, reasons, png: last };
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -99,7 +102,8 @@ export function contactSheet({ places, styles, results, codeDrawn = {}, credit, 
       const r = results[p.id]?.[s.id];
       if (!r) return 'Not made (cost limit reached)';
       if (r.status === 'kept') return `![${p.name}, ${s.name.toLowerCase()} style. ${credit}.](images/${p.id}-${s.id}.png)`;
-      return `Rejected after ${r.attempts} tries: ${r.reasons.join('; ') || 'no reason given'}`;
+      const why = `Rejected after ${r.attempts} tries: ${r.reasons.join('; ') || 'no reason given'}`;
+      return r.shown ? `${why}<br>![${p.name}, ${s.name.toLowerCase()} style, rejected by the picture check. ${credit}.](rejected/${p.id}-${s.id}.png)` : why;
     });
     if (hasCode) cells.push(codeDrawn[p.id] ? `![${p.name}, drawn in code. ${credit}.](code-drawn/${codeDrawn[p.id]})` : 'Not available');
     return [p.name, ...cells];
@@ -114,6 +118,8 @@ export function contactSheet({ places, styles, results, codeDrawn = {}, credit, 
     '**To choose:** reply on this pull request with a letter (A, B or C' + (hasCode ? ', or "B drawn in code"' : '') + '), or ask for another round and say what to change.',
     '',
     table,
+    '',
+    'A picture under "Rejected" is the last try the picture check turned down. It is shown for review only, so the check can be judged too.',
     '',
     '## Palettes and home-screen mocks',
     '',
@@ -143,6 +149,7 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
   const budget = makeBudget(image.trialCapUsd);
   const imgDir = join(outDir, 'images');
   mkdirSync(imgDir, { recursive: true });
+  const rejDir = join(outDir, 'rejected');
   const results = {};
   let stoppedEarly = false;
   try {
@@ -151,7 +158,9 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
       for (const style of image.styles) {
         const r = await makeChecked({ prompt: buildPrompt(place, data.island, style), seed: image.seed, adapter, checker, budget, image });
         if (r.status === 'kept') writeFileSync(join(imgDir, `${place.id}-${style.id}.png`), r.png);
-        results[place.id][style.id] = { status: r.status, attempts: r.attempts, reasons: r.reasons };
+        const shown = r.status === 'rejected' && Boolean(r.png);
+        if (shown) { mkdirSync(rejDir, { recursive: true }); writeFileSync(join(rejDir, `${place.id}-${style.id}.png`), r.png); }
+        results[place.id][style.id] = { status: r.status, attempts: r.attempts, reasons: r.reasons, shown };
         log(`${place.id} ${style.id}: ${r.status} (${r.attempts} ${r.attempts === 1 ? 'try' : 'tries'}), spent so far US$${budget.total().toFixed(2)}`);
       }
     }
