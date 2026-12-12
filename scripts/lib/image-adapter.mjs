@@ -46,7 +46,9 @@ export function visionChecker(image, apiKey, model, { fetchImpl = fetch } = {}) 
         headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
         body: JSON.stringify({
           model,
+          // The model thinks before it answers and the thinking counts toward this limit, so the limit is sized for both.
           max_tokens: image.checkerMaxOutputTokens,
+          output_config: { effort: 'low' },
           messages: [{ role: 'user', content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
             { type: 'text', text: `${rules}\n\nReply with JSON only: {"ok": true|false, "reasons": ["..."]}. ok is false if any rule is broken.` },
@@ -55,10 +57,12 @@ export function visionChecker(image, apiKey, model, { fetchImpl = fetch } = {}) 
       });
       if (!res.ok) throw new Error(`image check failed: ${res.status}`);
       const j = await res.json();
+      // A reply cut off at the limit is a fault in the check, not in the picture: stop, so no picture is made again (and paid for) because of it.
+      if (j.stop_reason === 'max_tokens') throw new Error(`image check was cut off at ${image.checkerMaxOutputTokens} output tokens before it answered; raise image.checkerMaxOutputTokens`);
       const text = j.content.map((c) => c.text ?? '').join('');
       const m = /\{[\s\S]*\}/.exec(text);
       let v;
-      try { v = JSON.parse(m?.[0] ?? ''); } catch { v = { ok: false, reasons: ['the check did not give a readable answer'] }; }
+      try { v = JSON.parse(m?.[0] ?? ''); } catch { v = { ok: false, reasons: [`the check did not give a readable answer (stop reason: ${j.stop_reason ?? 'not given'})`] }; }
       const p = image.checkerPricing;
       const costUsd = (j.usage.input_tokens * p.inputPerMTokUsd + j.usage.output_tokens * p.outputPerMTokUsd) / 1e6;
       return { ok: v.ok === true, reasons: Array.isArray(v.reasons) ? v.reasons.map(String) : [], costUsd };

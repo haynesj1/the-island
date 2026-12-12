@@ -215,6 +215,21 @@ describe('visionChecker', () => {
     const r = await run(reply('sure, looks fine'));
     expect(r.ok).toBe(false);
     expect(r.reasons.length).toBeGreaterThan(0);
+    expect(r.reasons[0]).toContain('stop reason: not given');
+  });
+  it('leaves room for the model to think, and asks for low effort', async () => {
+    let body: { max_tokens: number; output_config: { effort: string } } | undefined;
+    await run(async (_u: string, init: { body: string }) => { body = JSON.parse(init.body); return reply('{"ok": true, "reasons": []}')(); });
+    expect(body!.max_tokens).toBe(2000);
+    expect(body!.output_config).toEqual({ effort: 'low' });
+  });
+  it('reads the answer after a thinking block', async () => {
+    const f = async () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"ok": true, "reasons": []}' }], usage: { input_tokens: 1000, output_tokens: 400 } }) });
+    expect((await run(f)).ok).toBe(true);
+  });
+  it('stops, and does not reject the picture, when the reply was cut off', async () => {
+    const f = async () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }], usage: { input_tokens: 1200, output_tokens: 2000 } }) });
+    await expect(run(f)).rejects.toThrow(/cut off at 2000 output tokens/);
   });
   it('only accepts ok exactly true', async () => {
     expect((await run(reply('{"ok": "yes"}'))).ok).toBe(false);
