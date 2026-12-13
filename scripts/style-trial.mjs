@@ -2,11 +2,15 @@
 // The style trial (specs/visual-style.md): one picture for each of three places in each of three styles, a five-colour
 // palette and a 375 px home-screen mock for each style, and a contact sheet. Nothing is published to the app.
 // Usage: node scripts/style-trial.mjs [--out DIR]
+//        node scripts/style-trial.mjs --mode places   (one picture per place, in the chosen style, for public/images/places/; see specs/visual-style.md "Place images")
 // Secrets read from the environment only: IMAGE_API_KEY (image service) and ANTHROPIC_API_KEY (the picture check).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fluxAdapter, visionChecker } from './lib/image-adapter.mjs';
+import { lintScript } from './lint-script.mjs';
 
 export class CostCapError extends Error {}
 
@@ -223,12 +227,147 @@ export async function runTrial({ data, config, adapter, checker, outDir, log = c
   return { results, spentUsd: budget.total(), stoppedEarly };
 }
 
+// ---- Places mode (#48): one picture for every place, in the chosen style, with the fixed settings ----
+
+/** Rules from the script lint that apply to alt text (the claims and imagery rules); the structure rules are for session scripts only. */
+const ALT_RULES = new Set(['imagery', 'body-and-breath', 'memories', 'banned-phrase', 'claims', 'uk-spelling']);
+
+/** The problems with an alt text, as the claims rules see it (empty when it passes). */
+export function altProblems(alt) {
+  return lintScript(alt).filter((f) => ALT_RULES.has(f.rule)).map((f) => f.message);
+}
+
+/** Alt text written from the place description: its name and first sentence, or its first sight if that sentence fails the claims rules. */
+export function placeAlt(place) {
+  const first = place.description.split(/(?<=[.!?])\s+/)[0].replace(/^You (stand|walk|sit|are)\b/, 'A view where you $1');
+  const tries = [`${place.name}: ${first}`, `${place.name}: ${place.sights[0]}.`, `${place.name}.`];
+  return tries.find((t) => altProblems(t).length === 0) ?? tries[2];
+}
+
+/** Turns a PNG into a WebP at most `maxBytes` and `width` px wide, lowering the quality until it fits. ImageMagick does the work (no new dependency). */
+/** @param {Buffer} png @param {{ width: number, maxBytes: number, run?: (cmd: string, args: string[]) => unknown, tmp: string }} opts */
+export function toWebp(png, { width, maxBytes, run = execFileSync, tmp }) {
+  const src = join(tmp, 'in.png');
+  const dst = join(tmp, 'out.webp');
+  writeFileSync(src, png);
+  try {
+    for (const q of [82, 74, 66, 58, 50, 42, 34]) {
+      run('convert', [src, '-resize', `${width}x`, '-strip', '-quality', String(q), dst]);
+      const out = readFileSync(dst);
+      if (out.length <= maxBytes) return out;
+    }
+  } finally {
+    rmSync(src, { force: true });
+    rmSync(dst, { force: true });
+  }
+  throw new Error(`could not make the picture ${maxBytes} bytes or smaller`);
+}
+
+/**
+ * Adds an `image` field to each named place in the text of content/places.json, and lists the places left without a picture.
+ * Done on the text, so the file's hand-set layout and every other line stay as they are.
+ * @param {string} text @param {Record<string, {src:string, alt:string, credit:string}>} images @param {string[]} pending
+ */
+export function addImagesToPlacesJson(text, images, pending) {
+  // A re-run replaces the earlier list of places left without a picture.
+  let out = text.replace(/,\n {2}"imagesPending": \[[^\]]*\]/, '');
+  for (const [id, img] of Object.entries(images)) {
+    const at = out.indexOf(`"id": "${id}"`);
+    if (at < 0) throw new Error(`no place "${id}" in content/places.json`);
+    const re = /"phases": \[[^\]]*\]/g;
+    re.lastIndex = at;
+    const m = re.exec(out);
+    if (!m) throw new Error(`place "${id}" has no phases line`);
+    const end = m.index + m[0].length;
+    if (/^,\s*"image"/.test(out.slice(end))) throw new Error(`place "${id}" already has an image`);
+    out = `${out.slice(0, end)},\n      "image": ${JSON.stringify(img)}${out.slice(end)}`;
+  }
+  if (pending.length) {
+    const close = out.lastIndexOf('\n}');
+    out = `${out.slice(0, close)},\n  "imagesPending": ${JSON.stringify(pending)}${out.slice(close)}`;
+  }
+  return out;
+}
+
+/** The contact sheet for the pull request: every place with its picture, and those left without one. */
+export function placesSheet({ places, images, pending, reasons, credit, spentUsd, capUsd }) {
+  const rows = places.map((p) => {
+    const img = images[p.id];
+    return `| ${p.name} | ${img ? `![${img.alt}](${img.src.replace('/images/places/', '../../public/images/places/')})` : `No picture: ${reasons[p.id] || 'not made'}`} |`;
+  });
+  return [
+    '# Place pictures',
+    '',
+    `One picture for each of the ${places.length} places, made once with the fixed settings in \`scripts/pipeline.config.json\`. Every picture is ${credit.toLowerCase()}. Merging this pull request approves them; nothing is published before that.`,
+    '',
+    ...(pending.length ? [`**Left without a picture (the picture check turned it down twice):** ${pending.map((id) => places.find((p) => p.id === id)?.name ?? id).join(', ')}. Ask for another run for these, or say what to change.`, ''] : []),
+    '| Place | Picture |', '| --- | --- |', ...rows,
+    '',
+    `Cost of this run: US$${spentUsd.toFixed(2)} (limit US$${capUsd}).`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Makes one picture per place that has none yet, writes them to `<root>/public/images/places/<id>.webp`, adds the `image` fields to
+ * `<root>/content/places.json`, and writes the contact sheet. A place whose picture fails the check twice more is listed and left without one.
+ */
+export async function runPlaces({ root = '.', config, adapter, checker, convert = toWebp, log = console.error, tmp }) {
+  const { image } = config;
+  const placesPath = join(root, 'content/places.json');
+  const text = readFileSync(placesPath, 'utf8');
+  const data = JSON.parse(text);
+  const style = image.styles.find((s) => s.id === image.placeStyleId) ?? image.styles[0];
+  const budget = makeBudget(image.placesCapUsd);
+  const dir = join(root, 'public/images/places');
+  mkdirSync(dir, { recursive: true });
+  const images = {};
+  const pending = [];
+  const reasons = {};
+  for (const place of data.places) {
+    if (place.image) { images[place.id] = place.image; continue; }
+    try {
+      const r = await makeChecked({ prompt: buildPrompt(place, data.island, style), seed: image.seed, adapter, checker, budget, image });
+      if (r.status !== 'kept') {
+        pending.push(place.id);
+        reasons[place.id] = r.reasons.join('; ') || 'the picture check turned it down';
+        log(`${place.id}: rejected after ${r.attempts} tries`);
+        continue;
+      }
+      writeFileSync(join(dir, `${place.id}.webp`), convert(r.png, { width: image.placeWidth, maxBytes: image.placeMaxBytes, tmp }));
+      const alt = placeAlt(place);
+      images[place.id] = { src: `/images/places/${place.id}.webp`, alt, credit: image.credit };
+      log(`${place.id}: kept (${r.attempts} ${r.attempts === 1 ? 'try' : 'tries'}), spent so far US$${budget.total().toFixed(2)}`);
+    } catch (e) {
+      if (e instanceof CostCapError) { pending.push(place.id); reasons[place.id] = 'the cost limit was reached'; log(e.message); continue; }
+      throw e;
+    }
+  }
+  const added = Object.fromEntries(data.places.filter((p) => !p.image && images[p.id]).map((p) => [p.id, images[p.id]]));
+  writeFileSync(placesPath, addImagesToPlacesJson(text, added, pending));
+  const outDir = join(root, 'docs/place-images');
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, 'README.md'), placesSheet({ places: data.places, images, pending, reasons, credit: image.credit, spentUsd: budget.total(), capUsd: image.placesCapUsd }));
+  log(`cost of this run: US$${budget.total().toFixed(2)} (limit US$${image.placesCapUsd}); ${Object.keys(added).length} made, ${pending.length} left without`);
+  return { images, pending, spentUsd: budget.total() };
+}
+
 export async function main(argv, env = process.env, root = '.') {
   const o = argv.indexOf('--out');
   const outDir = o >= 0 ? argv[o + 1] : join(root, 'docs', 'style-trial');
   try {
     const config = JSON.parse(readFileSync(join(root, 'scripts/pipeline.config.json'), 'utf8'));
     const data = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    const m = argv.indexOf('--mode');
+    if (m >= 0 && argv[m + 1] === 'places') {
+      // Place pictures are wider than the trial's (1200 px); the style, model and seed are the fixed ones.
+      const sized = { ...config.image, width: config.image.placeWidth, height: config.image.placeHeight };
+      const tmp = mkdtempSync(join(tmpdir(), 'places-'));
+      try {
+        await runPlaces({ root, config, adapter: fluxAdapter(sized, env.IMAGE_API_KEY), checker: visionChecker(config.image, env.ANTHROPIC_API_KEY, config.model), tmp });
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+      return 0;
+    }
     const adapter = fluxAdapter(config.image, env.IMAGE_API_KEY);
     const checker = visionChecker(config.image, env.ANTHROPIC_API_KEY, config.model);
     await runTrial({ data, config, adapter, checker, outDir });

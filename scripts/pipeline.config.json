@@ -54,6 +54,11 @@
     "checkerMaxOutputTokens": 2000,
     "checkerInputTokensPerImage": 1600,
     "trialCapUsd": 3,
+    "placesCapUsd": 4,
+    "placeStyleId": "C",
+    "placeWidth": 1200,
+    "placeHeight": 896,
+    "placeMaxBytes": 150000,
     "maxRegenerations": 2,
     "credit": "AI-generated image",
     "styles": [

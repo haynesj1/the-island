@@ -1,6 +1,6 @@
 // Post-build: add the generated (hashed) assets to the service worker's precache list in dist/sw.js,
 // so an offline launch can load the CSS and JS the home page needs, not just the HTML.
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +14,10 @@ export function listBuiltAssets(dir) {
     }
   };
   walk(join(dir, '_astro'));
+  // The place pictures (public/images/places), so the map works offline.
+  if (existsSync(join(dir, 'images/places'))) {
+    for (const name of readdirSync(join(dir, 'images/places'))) if (name.endsWith('.webp')) out.push(`/images/places/${name}`);
+  }
   return out.sort();
 }
 

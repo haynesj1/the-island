@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CHECK_RULES, buildPrompt, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, pickStyles, runTrial, CostCapError } from '../scripts/style-trial.mjs';
+import { CHECK_RULES, addImagesToPlacesJson, altProblems, buildPrompt, placeAlt, runPlaces, toWebp, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, pickStyles, runTrial, CostCapError } from '../scripts/style-trial.mjs';
 import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const fileConfig = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
@@ -368,5 +368,98 @@ describe('visionChecker', () => {
   it('throws when the service fails, and without a key', async () => {
     await expect(run(reply('', false))).rejects.toThrow('image check failed: 500');
     expect(() => visionChecker(image, '', 'm')).toThrow('ANTHROPIC_API_KEY');
+  });
+});
+
+describe('places mode (#48)', () => {
+  const places = JSON.parse(readFileSync('content/places.json', 'utf8'));
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+  const setup = () => {
+    const root = mkdtempSync(join(tmpdir(), 'places-run-'));
+    dirs.push(root);
+    mkdirSync(join(root, 'content'), { recursive: true });
+    writeFileSync(join(root, 'content/places.json'), readFileSync('content/places.json', 'utf8'));
+    return root;
+  };
+  const config = { ...fileConfig, image: { ...fileConfig.image, maxRegenerations: 1 } };
+  const png = Buffer.from('png');
+  const adapter = { generate: async () => ({ png, costUsd: 0.03 }) };
+  const convert = () => Buffer.from('webp');
+
+  it('makes one picture per place and adds the image field to each', async () => {
+    const root = setup();
+    const checker = { check: async () => ({ ok: true, reasons: [], costUsd: 0.01 }) };
+    const r = await runPlaces({ root, config, adapter, checker, convert, log: () => {}, tmp: root });
+    expect(r.pending).toEqual([]);
+    const out = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    expect(out.places).toHaveLength(places.places.length);
+    for (const p of out.places) {
+      expect(p.image).toEqual({ src: `/images/places/${p.id}.webp`, alt: expect.any(String), credit: 'AI-generated image' });
+      expect(existsSync(join(root, p.image.src.replace(/^\//, 'public/')))).toBe(true);
+      expect(altProblems(p.image.alt)).toEqual([]);
+    }
+    expect(out.imagesPending).toBeUndefined();
+    expect(readFileSync(join(root, 'docs/place-images/README.md'), 'utf8')).toContain('ai-generated image');
+  });
+  it('lists a place whose picture fails twice, leaves it without one, and a re-run fills it in', async () => {
+    const root = setup();
+    const bad = places.places[0].id;
+    let current = '';
+    const wrap = { generate: async (a: { prompt: string }) => { current = a.prompt; return { png, costUsd: 0.03 }; } };
+    const checker = { check: async () => ({ ok: !current.includes(places.places[0].name + ','), reasons: ['a face'], costUsd: 0.01 }) };
+    const r = await runPlaces({ root, config, adapter: wrap, checker, convert, log: () => {}, tmp: root });
+    expect(r.pending).toEqual([bad]);
+    let out = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    expect(out.imagesPending).toEqual([bad]);
+    expect(out.places[0].image).toBeUndefined();
+    expect(out.places[1].image).toBeDefined();
+    expect(readFileSync(join(root, 'docs/place-images/README.md'), 'utf8')).toContain('Left without a picture');
+    // Second run: only the missing place is made, and the pending list goes.
+    const ok = { check: async () => ({ ok: true, reasons: [], costUsd: 0.01 }) };
+    await runPlaces({ root, config, adapter, checker: ok, convert, log: () => {}, tmp: root });
+    out = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    expect(out.imagesPending).toBeUndefined();
+    expect(out.places[0].image.src).toBe(`/images/places/${bad}.webp`);
+  });
+  it('stops at the cost limit and lists the places not made', async () => {
+    const root = setup();
+    const checker = { check: async () => ({ ok: true, reasons: [], costUsd: 0.01 }) };
+    const capped = { ...config, image: { ...config.image, placesCapUsd: 0.2 } };
+    const r = await runPlaces({ root, config: capped, adapter, checker, convert, log: () => {}, tmp: root });
+    expect(r.pending.length).toBeGreaterThan(0);
+    expect(r.spentUsd).toBeLessThanOrEqual(0.2);
+  });
+  it('writes alt text from the description that passes the claims rules', () => {
+    for (const p of places.places) {
+      const alt = placeAlt(p);
+      expect(alt.startsWith(p.name)).toBe(true);
+      expect(altProblems(alt)).toEqual([]);
+    }
+  });
+  it('catches a claim in alt text', () => {
+    expect(altProblems('A cove that will cure your anxiety.').length).toBeGreaterThan(0);
+  });
+  it('edits places.json as text and refuses a second image', () => {
+    const text = '{\n  "places": [\n    {\n      "id": "a",\n      "phases": [1, 2]\n    }\n  ]\n}\n';
+    const img = { src: '/images/places/a.webp', alt: 'A', credit: 'AI-generated image' };
+    const out = addImagesToPlacesJson(text, { a: img }, ['b']);
+    expect(JSON.parse(out).places[0].image).toEqual(img);
+    expect(JSON.parse(out).imagesPending).toEqual(['b']);
+    expect(() => addImagesToPlacesJson(out, { a: img }, [])).toThrow();
+  });
+  it('checks the real file settings: chosen style, 1200 px, 150 KB', () => {
+    expect(fileConfig.image.placeStyleId).toBe('C');
+    expect(fileConfig.image.placeWidth).toBe(1200);
+    expect(fileConfig.image.placeMaxBytes).toBe(150000);
+    expect(fileConfig.image.credit).toBe('AI-generated image');
+  });
+  it('converts with ImageMagick to at most the byte limit, or says it cannot', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'webp-'));
+    dirs.push(dir);
+    const sizes = [200000, 100000];
+    const run = (_c: string, args: string[]) => writeFileSync(args[args.length - 1], Buffer.alloc(sizes.shift() ?? 999999));
+    expect(toWebp(png, { width: 1200, maxBytes: 150000, run, tmp: dir }).length).toBe(100000);
+    expect(() => toWebp(png, { width: 1200, maxBytes: 10, run: (_c: string, a: string[]) => writeFileSync(a[a.length - 1], Buffer.alloc(100)), tmp: dir })).toThrow();
   });
 });
