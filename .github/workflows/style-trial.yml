@@ -40,11 +40,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # ubuntu-latest (24.04) no longer comes with ImageMagick; places mode needs it to turn the pictures into WebP.
+      - name: Install ImageMagick
+        if: inputs.mode == 'places'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
       - name: Make the place pictures
         if: inputs.mode == 'places'
         run: node scripts/style-trial.mjs --mode places
+      # Runs even when a later place failed, so pictures already paid for still reach a pull request. The contact sheet is
+      # written only once the run has started making pictures, so a run that stopped before any paid call opens none.
       - name: Open the pull request for the place pictures
-        if: inputs.mode == 'places'
+        if: inputs.mode == 'places' && !cancelled() && hashFiles('docs/place-images/README.md') != ''
         run: |
           branch="place-images/run-$GITHUB_RUN_ID"
           git config user.name "github-actions[bot]"

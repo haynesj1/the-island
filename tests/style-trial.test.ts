@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CHECK_RULES, addImagesToPlacesJson, altProblems, buildPrompt, placeAlt, runPlaces, toWebp, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, pickStyles, runTrial, CostCapError } from '../scripts/style-trial.mjs';
+import { CHECK_RULES, addImagesToPlacesJson, altProblems, buildPrompt, findImageMagick, main, placeAlt, runPlaces, toWebp, contactSheet, findCodeDrawn, homeMock, makeBudget, makeChecked, pickPlaces, pickStyles, runTrial, CostCapError } from '../scripts/style-trial.mjs';
 import { fluxAdapter, visionChecker } from '../scripts/lib/image-adapter.mjs';
 
 const fileConfig = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
@@ -465,5 +465,66 @@ describe('places mode (#48)', () => {
     const run = (_c: string, args: string[]) => writeFileSync(args[args.length - 1], Buffer.alloc(sizes.shift() ?? 999999));
     expect(toWebp(png, { width: 1200, maxBytes: 150000, run, tmp: dir }).length).toBe(100000);
     expect(() => toWebp(png, { width: 1200, maxBytes: 10, run: (_c: string, a: string[]) => writeFileSync(a[a.length - 1], Buffer.alloc(100)), tmp: dir })).toThrow();
+  });
+  it('runs the ImageMagick command it is given', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'webp-'));
+    dirs.push(dir);
+    const used: string[] = [];
+    const run = (c: string, a: string[]) => { used.push(c); writeFileSync(a[a.length - 1], Buffer.alloc(10)); };
+    toWebp(png, { width: 1200, maxBytes: 150000, run, bin: 'magick', tmp: dir });
+    expect(used).toEqual(['magick']);
+  });
+  it('keeps the pictures already paid for when a later place fails, then reports the error', async () => {
+    const root = setup();
+    const checker = { check: async () => ({ ok: true, reasons: [], costUsd: 0.01 }) };
+    let n = 0;
+    const flaky = () => { if (++n === 3) throw new Error('convert broke'); return Buffer.from('webp'); };
+    await expect(runPlaces({ root, config, adapter, checker, convert: flaky, log: () => {}, tmp: root })).rejects.toThrow('convert broke');
+    const out = JSON.parse(readFileSync(join(root, 'content/places.json'), 'utf8'));
+    expect(out.places[0].image).toBeDefined();
+    expect(out.places[1].image).toBeDefined();
+    expect(out.places[2].image).toBeUndefined();
+    expect(existsSync(join(root, `public/images/places/${out.places[1].id}.webp`))).toBe(true);
+    // The failed place and every one after it are listed, and nothing more is paid for after the error.
+    expect(out.imagesPending).toEqual(out.places.slice(2).map((p: { id: string }) => p.id));
+    expect(n).toBe(3);
+    expect(readFileSync(join(root, 'docs/place-images/README.md'), 'utf8')).toContain('the run stopped on an error: convert broke');
+  });
+});
+
+describe('ImageMagick pre-flight', () => {
+  const v6 = 'Version: ImageMagick 6.9.12-98 Q16 x86_64\nDelegates (built-in): bzlib fontconfig freetype jpeg png tiff webp xml zlib\n';
+  const v7 = 'Version: ImageMagick 7.1.1-41 Q16-HDRI aarch64\nDelegates (built-in): heic jpeg png webp zlib\n';
+  const missing = () => { throw Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' }); };
+  it('prefers magick when it is there', () => {
+    expect(findImageMagick((c: string) => (c === 'magick' ? v7 : v6))).toBe('magick');
+  });
+  it('falls back to convert (ImageMagick 6, as Ubuntu ships it)', () => {
+    expect(findImageMagick((c: string) => (c === 'magick' ? missing() : v6))).toBe('convert');
+  });
+  it('ignores a convert that is not ImageMagick', () => {
+    expect(() => findImageMagick((c: string) => (c === 'magick' ? missing() : 'Converts FAT volumes to NTFS.'))).toThrow(/not installed/);
+  });
+  it('stops when neither is there, or the one found cannot write WebP', () => {
+    expect(() => findImageMagick(missing)).toThrow(/not installed.*nothing was spent/);
+    expect(() => findImageMagick(() => 'Version: ImageMagick 6.9.12\nDelegates (built-in): jpeg png zlib\n')).toThrow(/cannot write WebP/);
+  });
+  it('a places run without ImageMagick fails before any paid call', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'places-main-'));
+    dirs.push(root);
+    mkdirSync(join(root, 'scripts'));
+    mkdirSync(join(root, 'content'));
+    writeFileSync(join(root, 'scripts/pipeline.config.json'), JSON.stringify(fileConfig));
+    writeFileSync(join(root, 'content/places.json'), readFileSync('content/places.json'));
+    const calls: unknown[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (...a: unknown[]) => { calls.push(a); throw new Error('no network in tests'); }) as typeof fetch;
+    try {
+      const code = await main(['--mode', 'places'], { IMAGE_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' }, root, missing);
+      expect(code).toBe(1);
+    } finally { globalThis.fetch = realFetch; }
+    expect(calls).toHaveLength(0);
+    expect(existsSync(join(root, 'docs/place-images'))).toBe(false);
+    expect(existsSync(join(root, 'public/images/places'))).toBe(false);
   });
 });

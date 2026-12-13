@@ -244,15 +244,33 @@ export function placeAlt(place) {
   return tries.find((t) => altProblems(t).length === 0) ?? tries[2];
 }
 
+/**
+ * The ImageMagick command to use: `magick` (ImageMagick 7) if present, else `convert` (ImageMagick 6, which Ubuntu's apt
+ * package still ships). Checked before any paid call, so a run without it stops at no cost. Throws when neither works or
+ * the one found cannot write WebP.
+ * @param {(cmd: string, args: string[], opts?: object) => unknown} [run]
+ */
+export function findImageMagick(run = execFileSync) {
+  for (const bin of ['magick', 'convert']) {
+    let out;
+    try { out = String(run(bin, ['-version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { continue; }
+    if (!/ImageMagick/i.test(out)) continue;
+    const delegates = out.match(/^Delegates[^:]*:(.*)$/m);
+    if (delegates && !/\bwebp\b/i.test(delegates[1])) throw new Error(`ImageMagick (${bin}) was found but cannot write WebP; nothing was spent`);
+    return bin;
+  }
+  throw new Error('ImageMagick is not installed (neither `magick` nor `convert` was found); nothing was spent');
+}
+
 /** Turns a PNG into a WebP at most `maxBytes` and `width` px wide, lowering the quality until it fits. ImageMagick does the work (no new dependency). */
-/** @param {Buffer} png @param {{ width: number, maxBytes: number, run?: (cmd: string, args: string[]) => unknown, tmp: string }} opts */
-export function toWebp(png, { width, maxBytes, run = execFileSync, tmp }) {
+/** @param {Buffer} png @param {{ width: number, maxBytes: number, run?: (cmd: string, args: string[]) => unknown, bin?: string, tmp: string }} opts */
+export function toWebp(png, { width, maxBytes, run = execFileSync, bin = 'convert', tmp }) {
   const src = join(tmp, 'in.png');
   const dst = join(tmp, 'out.webp');
   writeFileSync(src, png);
   try {
     for (const q of [82, 74, 66, 58, 50, 42, 34]) {
-      run('convert', [src, '-resize', `${width}x`, '-strip', '-quality', String(q), dst]);
+      run(bin, [src, '-resize', `${width}x`, '-strip', '-quality', String(q), dst]);
       const out = readFileSync(dst);
       if (out.length <= maxBytes) return out;
     }
@@ -324,8 +342,11 @@ export async function runPlaces({ root = '.', config, adapter, checker, convert 
   const images = {};
   const pending = [];
   const reasons = {};
+  let failure = null;
   for (const place of data.places) {
     if (place.image) { images[place.id] = place.image; continue; }
+    // After an error, the places not yet made are listed, and the pictures already paid for are still written below.
+    if (failure) { pending.push(place.id); reasons[place.id] = 'not made: the run stopped on an error'; continue; }
     try {
       const r = await makeChecked({ prompt: buildPrompt(place, data.island, style), seed: image.seed, adapter, checker, budget, image });
       if (r.status !== 'kept') {
@@ -340,7 +361,10 @@ export async function runPlaces({ root = '.', config, adapter, checker, convert 
       log(`${place.id}: kept (${r.attempts} ${r.attempts === 1 ? 'try' : 'tries'}), spent so far US$${budget.total().toFixed(2)}`);
     } catch (e) {
       if (e instanceof CostCapError) { pending.push(place.id); reasons[place.id] = 'the cost limit was reached'; log(e.message); continue; }
-      throw e;
+      failure = e;
+      pending.push(place.id);
+      reasons[place.id] = `the run stopped on an error: ${e.message}`;
+      log(`${place.id}: ${e.message}`);
     }
   }
   const added = Object.fromEntries(data.places.filter((p) => !p.image && images[p.id]).map((p) => [p.id, images[p.id]]));
@@ -349,10 +373,12 @@ export async function runPlaces({ root = '.', config, adapter, checker, convert 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'README.md'), placesSheet({ places: data.places, images, pending, reasons, credit: image.credit, spentUsd: budget.total(), capUsd: image.placesCapUsd }));
   log(`cost of this run: US$${budget.total().toFixed(2)} (limit US$${image.placesCapUsd}); ${Object.keys(added).length} made, ${pending.length} left without`);
+  if (failure) throw failure;
   return { images, pending, spentUsd: budget.total() };
 }
 
-export async function main(argv, env = process.env, root = '.') {
+/** @param {string[]} argv @param {Record<string, string | undefined>} [env] @param {string} [root] @param {(cmd: string, args: string[], opts?: object) => unknown} [run] */
+export async function main(argv, env = process.env, root = '.', run = execFileSync) {
   const o = argv.indexOf('--out');
   const outDir = o >= 0 ? argv[o + 1] : join(root, 'docs', 'style-trial');
   try {
@@ -362,9 +388,12 @@ export async function main(argv, env = process.env, root = '.') {
     if (m >= 0 && argv[m + 1] === 'places') {
       // Place pictures are wider than the trial's (1200 px); the style, model and seed are the fixed ones.
       const sized = { ...config.image, width: config.image.placeWidth, height: config.image.placeHeight };
+      // Before any paid call: the pictures become WebP through ImageMagick, so stop now if it is missing.
+      const bin = findImageMagick(run);
       const tmp = mkdtempSync(join(tmpdir(), 'places-'));
       try {
-        await runPlaces({ root, config, adapter: fluxAdapter(sized, env.IMAGE_API_KEY), checker: visionChecker(config.image, env.ANTHROPIC_API_KEY, config.model), tmp });
+        const convert = (png, opts) => toWebp(png, { ...opts, bin });
+        await runPlaces({ root, config, adapter: fluxAdapter(sized, env.IMAGE_API_KEY), checker: visionChecker(config.image, env.ANTHROPIC_API_KEY, config.model), convert, tmp });
       } finally { rmSync(tmp, { recursive: true, force: true }); }
       return 0;
     }
