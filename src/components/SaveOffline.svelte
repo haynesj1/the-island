@@ -49,6 +49,6 @@
 <style>
   .offline { margin-top: 1rem; }
   p { margin: 0.5rem 0 0; }
-  button { font: inherit; padding: 0.6rem 1.25rem; border-radius: 999px; border: 1px solid #2f5d57; background: #fff; color: #2f5d57; min-height: 44px; cursor: pointer; }
+  button { font: inherit; padding: 0.6rem 1.25rem; border-radius: 999px; border: 1px solid var(--accent); background: var(--bg); color: var(--text); min-height: 44px; cursor: pointer; }
   button:disabled { opacity: 0.7; cursor: default; }
 </style>
