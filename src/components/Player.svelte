@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { initialState, reduce, toggleLabel, type EyeMode, type PlayerEvent } from '../lib/player-state';
   import { askEnabled, buildPayload, sendShare, setAskEnabled, shareUrl, shouldAsk } from '../lib/share';
+  import { recordVisit } from '../lib/visits';
   import { SCALE, clearRatings, loadRatings, ratingLabel, saveRating, type Rating } from '../lib/calm-rating';
 
   let { title = 'Session player', src = undefined, day = undefined }: { title?: string; src?: string; day?: number } = $props();
@@ -33,6 +34,7 @@
   function finishRating(value: Rating | null) {
     after = value;
     closed = true;
+    recordVisit(store(), { at: new Date().toISOString(), session: title });
     saveRating(store(), { at: new Date().toISOString(), session: title, before, after });
     saved = loadRatings(store()).length;
     sharePrompt = askToShare && shouldAsk(endpoint, store(), buildPayload(day, before, after));

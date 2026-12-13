@@ -18,7 +18,7 @@ const pair = (session: string) => ({ at: '2026-12-01T10:00:00Z', session, before
 describe('island map', () => {
   it('links a place to its earliest released session; places without one stay unlinked', () => {
     const m = sessionsByPlace(sessions, curriculum);
-    expect(m.get('the-cove')?.slug).toBe('s01');
+    expect(m.get('the-cove')?.map((x) => x.slug)).toEqual(['s01', 's08']); // every released session is kept, earliest first
     expect(m.has('fig-lane')).toBe(false); // day 2 is not released
     expect(m.has('the-harbour')).toBe(false);
   });
@@ -30,19 +30,23 @@ describe('island map', () => {
     expect(visitedPlaceIds([pair('Placeholder')], sessions, curriculum).size).toBe(0); // day 0 belongs to no place
   });
 
+  it('marks a place visited from a finished session even when no rating was given', () => {
+    expect([...visitedPlaceIds([{ session: 'Arrive at the cove' }], sessions, curriculum)]).toEqual(['the-cove']);
+  });
+
   it('builds every place, visited or not, and never drops one', () => {
     const built = buildMapPlaces(places, sessions, curriculum, [pair('Arrive at the cove')]);
     expect(built.map((p) => p.id)).toEqual(['the-cove', 'fig-lane', 'the-harbour']);
     expect(built.map((p) => p.visited)).toEqual([true, false, false]);
-    expect(built[0].sessionSlug).toBe('s01');
+    expect(built[0].sessions.map((x) => x.slug)).toEqual(['s01', 's08']);
     expect(built[0].image?.src).toBe('/images/places/the-cove.webp');
   });
 
   it('words unvisited places as quiet, never as locked or missed', () => {
-    expect(placeStatus({ visited: true, sessionSlug: 's01' })).toBe('You have been here');
-    expect(placeStatus({ visited: false, sessionSlug: 's01' })).toBe('A session is waiting here');
-    expect(placeStatus({ visited: false })).toBe('Quiet for now');
-    for (const s of [placeStatus({ visited: false }), placeStatus({ visited: false, sessionSlug: 'x' })]) expect(s).not.toMatch(/lock|miss|incomplete|streak|fail/i);
+    expect(placeStatus({ visited: true, sessions: [1] })).toBe('You have been here');
+    expect(placeStatus({ visited: false, sessions: [1] })).toBe('A session is waiting here');
+    expect(placeStatus({ visited: false, sessions: [] })).toBe('Quiet for now');
+    for (const s of [placeStatus({ visited: false, sessions: [] }), placeStatus({ visited: false, sessions: [1] })]) expect(s).not.toMatch(/lock|miss|incomplete|streak|fail/i);
   });
 
   it('groups by region in order and leaves out empty regions', () => {

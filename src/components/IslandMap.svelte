@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { loadRatings } from '../lib/calm-rating';
+  import { loadVisits } from '../lib/visits';
   import {
     dotPositions, groupByRegion, placeStatus, visitedPlaceIds,
     type CurriculumEntry, type MapPlace, type MapRegion, type MapSession,
@@ -13,7 +14,8 @@
   let visited = $state(new Set<string>());
   onMount(() => {
     try {
-      visited = visitedPlaceIds(loadRatings(globalThis.localStorage), sessions, curriculum);
+      const store = globalThis.localStorage;
+      visited = visitedPlaceIds([...loadVisits(store), ...loadRatings(store)], sessions, curriculum);
     } catch {
       // Storage blocked: the map still works, with nothing marked.
     }
@@ -50,9 +52,14 @@
           </div>
           <div class="text">
             <h3>
-              {#if p.sessionSlug}<a href={`/sessions/${p.sessionSlug}/`}>{p.name}</a>{:else}{p.name}{/if}
+              {#if p.sessions.length === 1}<a href={`/sessions/${p.sessions[0].slug}/`}>{p.name}</a>{:else}{p.name}{/if}
             </h3>
-            <p>{placeStatus(p)}{#if p.sessionSlug && p.sessionTitle}: {p.sessionTitle}{/if}</p>
+            <p>{placeStatus(p)}{#if p.sessions.length === 1}: {p.sessions[0].title}{/if}</p>
+            {#if p.sessions.length > 1}
+              <ul class="sessions" aria-label={`Sessions at ${p.name}`}>
+                {#each p.sessions as s (s.slug)}<li><a href={`/sessions/${s.slug}/`}>{s.title}</a></li>{/each}
+              </ul>
+            {/if}
           </div>
         </li>
       {/each}
@@ -75,5 +82,7 @@
   .shape img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .text h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
   .text p { margin: 0; font-size: 1rem; }
+  .sessions { display: block; margin-top: 0.25rem; }
+  .sessions li { margin: 0; }
   .text a { display: inline-block; min-height: 44px; line-height: 44px; }
 </style>

@@ -1,5 +1,4 @@
 /** Pure logic for the island map: which places have a released session, and which have been listened to on this device. */
-import type { RatingPair } from './calm-rating';
 
 export interface MapPlaceInput {
   id: string;
@@ -16,26 +15,25 @@ export interface MapPlace {
   name: string;
   region: string;
   image?: { src: string; alt: string };
-  /** Slug of the earliest released session at this place, if any. */
-  sessionSlug?: string;
-  sessionTitle?: string;
+  /** Every released session at this place, earliest day first. */
+  sessions: MapSession[];
   /** True once a session at this place has been listened to on this device. */
   visited: boolean;
 }
 
-/** The released session of each place (earliest day wins), by place id. Sessions whose day is not in the curriculum have no place. */
-export function sessionsByPlace(sessions: MapSession[], curriculum: CurriculumEntry[]): Map<string, MapSession> {
+/** Every released session of each place, earliest day first, by place id. Sessions whose day is not in the curriculum have no place. */
+export function sessionsByPlace(sessions: MapSession[], curriculum: CurriculumEntry[]): Map<string, MapSession[]> {
   const placeOfDay = new Map(curriculum.map((c) => [c.day, c.place]));
-  const out = new Map<string, MapSession>();
+  const out = new Map<string, MapSession[]>();
   for (const s of [...sessions].sort((a, b) => a.day - b.day)) {
     const place = placeOfDay.get(s.day);
-    if (place && !out.has(place)) out.set(place, s);
+    if (place) out.set(place, [...(out.get(place) ?? []), s]);
   }
   return out;
 }
 
-/** Place ids listened to, from the on-device calm-rating history, which records the session title. */
-export function visitedPlaceIds(ratings: RatingPair[], sessions: MapSession[], curriculum: CurriculumEntry[]): Set<string> {
+/** Place ids listened to, from the titles of sessions finished on this device (visit log, and older rating history). */
+export function visitedPlaceIds(finished: { session: string }[], sessions: MapSession[], curriculum: CurriculumEntry[]): Set<string> {
   const placeOfDay = new Map(curriculum.map((c) => [c.day, c.place]));
   const placeOfTitle = new Map<string, string>();
   for (const s of sessions) {
@@ -43,19 +41,18 @@ export function visitedPlaceIds(ratings: RatingPair[], sessions: MapSession[], c
     if (place) placeOfTitle.set(s.title, place);
   }
   const out = new Set<string>();
-  for (const r of ratings) {
+  for (const r of finished) {
     const place = placeOfTitle.get(r.session);
     if (place) out.add(place);
   }
   return out;
 }
 
-export function buildMapPlaces(places: MapPlaceInput[], sessions: MapSession[], curriculum: CurriculumEntry[], ratings: RatingPair[] = []): MapPlace[] {
+export function buildMapPlaces(places: MapPlaceInput[], sessions: MapSession[], curriculum: CurriculumEntry[], finished: { session: string }[] = []): MapPlace[] {
   const linked = sessionsByPlace(sessions, curriculum);
-  const visited = visitedPlaceIds(ratings, sessions, curriculum);
+  const visited = visitedPlaceIds(finished, sessions, curriculum);
   return places.map((p) => {
-    const s = linked.get(p.id);
-    return { ...p, sessionSlug: s?.slug, sessionTitle: s?.title, visited: visited.has(p.id) };
+    return { ...p, sessions: linked.get(p.id) ?? [], visited: visited.has(p.id) };
   });
 }
 
@@ -67,9 +64,9 @@ export function groupByRegion(places: MapPlace[], regions: MapRegion[]): { regio
 }
 
 /** Wording for a place's state. Unvisited places are simply quiet: never "locked", "missed" or "incomplete". */
-export function placeStatus(p: Pick<MapPlace, 'visited' | 'sessionSlug'>): string {
+export function placeStatus(p: { visited: boolean; sessions: unknown[] }): string {
   if (p.visited) return 'You have been here';
-  if (p.sessionSlug) return 'A session is waiting here';
+  if (p.sessions.length > 0) return 'A session is waiting here';
   return 'Quiet for now';
 }
 
