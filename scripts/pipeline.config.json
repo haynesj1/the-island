@@ -24,7 +24,7 @@
   "voice": {
     "baseUrl": "https://api.elevenlabs.io",
     "model": "eleven_multilingual_v2",
-    "voiceId": "",
+    "voiceId": "UmQN7jS1Ee8B1czsUtQh",
     "seed": 1,
     "sampleRate": 24000,
     "settings": {

@@ -80,7 +80,7 @@ describe('httpProvider', () => {
     await p.synthesize('a'); await p.synthesize('b');
     expect(bodies[0]).toMatchObject({ model_id: voice.model, seed: voice.seed, voice_settings: voice.settings });
     expect({ ...bodies[0], text: '' }).toEqual({ ...bodies[1], text: '' });
-    await expect(httpProvider(config.voice, 'k', f).synthesize('a')).rejects.toThrow(/voiceId/);
+    await expect(httpProvider({ ...config.voice, voiceId: '' }, 'k', f).synthesize('a')).rejects.toThrow(/voiceId/);
   });
 });
 
