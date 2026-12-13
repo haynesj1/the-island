@@ -379,7 +379,11 @@ describe('places mode (#48)', () => {
     const root = mkdtempSync(join(tmpdir(), 'places-run-'));
     dirs.push(root);
     mkdirSync(join(root, 'content'), { recursive: true });
-    writeFileSync(join(root, 'content/places.json'), readFileSync('content/places.json', 'utf8'));
+    // Image-free fixture: the real file gains `image` fields once pictures are merged.
+    const fixture = JSON.parse(readFileSync('content/places.json', 'utf8'));
+    delete fixture.imagesPending;
+    for (const p of fixture.places) delete p.image;
+    writeFileSync(join(root, 'content/places.json'), JSON.stringify(fixture, null, 2) + '\n');
     return root;
   };
   const config = { ...fileConfig, image: { ...fileConfig.image, maxRegenerations: 1 } };
