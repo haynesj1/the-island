@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FORBIDDEN_CLAIMS, TAGLINE } from '../src/lib/site';
+import { APP_DESCRIPTION, ATTENTION_NOTICE, FORBIDDEN_CLAIMS, TAGLINE } from '../src/lib/site';
 import { injectAssets, listBuiltAssets } from '../scripts/precache-assets.mjs';
 import { SHELL_CACHE, SHELL_URLS } from '../src/lib/shell';
 
@@ -10,8 +10,12 @@ describe('copy', () => {
   it('uses the agreed tagline', () => {
     expect(TAGLINE).toBe('Short guided escapes to a calm island. Relaxation practice, not therapy.');
   });
+  it('puts the not-while-driving notice in the app description', () => {
+    expect(ATTENTION_NOTICE).toBe('Not for use while driving or doing anything that needs your full attention.');
+    expect(APP_DESCRIPTION).toBe(`${TAGLINE} ${ATTENTION_NOTICE}`);
+  });
   it('makes no forbidden claims', () => {
-    const lower = TAGLINE.toLowerCase().replace('not therapy', '');
+    const lower = APP_DESCRIPTION.toLowerCase().replace('not therapy', '');
     for (const w of FORBIDDEN_CLAIMS) expect(lower).not.toContain(w);
   });
 });
@@ -57,6 +61,9 @@ describe('manifest', () => {
     const sizes = m.icons.map((i: { sizes: string }) => i.sizes);
     expect(sizes).toContain('192x192');
     expect(sizes).toContain('512x512');
+  });
+  it('describes the app with the not-while-driving notice', () => {
+    expect(m.description).toBe(APP_DESCRIPTION);
   });
   it('lists only icons that exist', () => {
     for (const i of m.icons) expect(() => readFileSync(`public${i.src}`)).not.toThrow();

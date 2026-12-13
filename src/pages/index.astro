@@ -2,13 +2,14 @@
 import Base from '../layouts/Base.astro';
 import TodaySession from '../components/TodaySession.svelte';
 import { listSessions } from '../lib/session-list';
-import { SITE_NAME, TAGLINE } from '../lib/site';
+import { APP_DESCRIPTION, ATTENTION_NOTICE, SITE_NAME, TAGLINE } from '../lib/site';
 const sessions = listSessions().map(({ slug, day, title, audio, minutes }) => ({ slug, day, title, audio, minutes }));
 ---
-<Base title={`${SITE_NAME} – guided relaxation`}>
+<Base title={`${SITE_NAME} – guided relaxation`} description={APP_DESCRIPTION}>
   <main>
     <h1>{SITE_NAME}</h1>
     <p class="tagline">{TAGLINE}</p>
+    <p class="notice">{ATTENTION_NOTICE}</p>
     <TodaySession client:load {sessions} />
   </main>
 </Base>
@@ -16,4 +17,5 @@ const sessions = listSessions().map(({ slug, day, title, audio, minutes }) => ({
   main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
   h1 { font-weight: 600; margin: 0 0 0.5rem; }
   .tagline { font-size: 1.125rem; margin: 0; }
+  .notice { font-size: 1rem; margin: 0.25rem 0 0; }
 </style>
