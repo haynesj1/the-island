@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isReleased, localDateString, parseScript, programmeDay, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { isReleased, localDateString, parseScript, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { placePictures } from '../src/lib/place-pictures';
 
 const s = (slug: string, day: number): SessionInfo => ({ slug, day, title: slug, audio: `/audio/${slug}.mp3` });
 
@@ -51,5 +52,26 @@ describe('isReleased', () => {
     expect(isReleased(parseScript('---\nreleased: true\n---\n# T\n\nHi.').meta)).toBe(true);
     expect(isReleased(parseScript('---\nday: 1\n---\n# T\n\nHi.').meta)).toBe(false);
     expect(isReleased({})).toBe(false);
+  });
+});
+
+describe('pictures on screens', () => {
+  it('reads a session picture only when both the file and alt text are given', () => {
+    expect(sessionPicture({ image: '/images/sessions/001.webp', image_alt: 'A pale shoreline' })).toEqual({ src: '/images/sessions/001.webp', alt: 'A pale shoreline' });
+    expect(sessionPicture({ image: '/x.webp' })).toBeUndefined();
+    expect(sessionPicture({})).toBeUndefined();
+  });
+  const places = { 'the-cove': { src: '/images/places/the-cove.webp', alt: 'The cove at sunset' } };
+  it("shows the picture of today's session's place", () => {
+    const list: SessionInfo[] = [{ ...s('001', 1), place: 'the-cove' }, { ...s('002', 8), place: 'pine-path' }];
+    expect(placePicture(todaysSession(list, 3), places)?.src).toBe('/images/places/the-cove.webp');
+  });
+  it('shows no picture when the place has none yet, or the session names no place', () => {
+    expect(placePicture({ ...s('002', 8), place: 'pine-path' }, places)).toBeUndefined();
+    expect(placePicture(s('003', 9), places)).toBeUndefined();
+    expect(placePicture(undefined, places)).toBeUndefined();
+  });
+  it('lists only the places that have a picture with alt text', () => {
+    expect(placePictures([{ id: 'a', image: { src: '/a.webp', alt: 'A' } }, { id: 'b' }, { id: 'c', image: { src: '/c.webp' } }])).toEqual({ a: { src: '/a.webp', alt: 'A' } });
   });
 });

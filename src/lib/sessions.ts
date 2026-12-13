@@ -7,7 +7,14 @@ export interface SessionInfo {
   title: string;
   audio: string;
   minutes?: number;
+  /** Id of the place the session visits (`place:` in its front matter), used to choose the home page picture. */
+  place?: string;
+  /** The session's own picture, from `image:` and `image_alt:` in its front matter. Absent until Jordan approves one. */
+  image?: PictureData;
 }
+
+/** A picture and its alt text. The "AI-generated" credit is added by the picture component. */
+export interface PictureData { src: string; alt: string }
 
 export interface ParsedScript {
   meta: Record<string, string>;
@@ -76,4 +83,16 @@ export function todaysSession(sessions: SessionInfo[], day: number): SessionInfo
   const sorted = [...sessions].sort((a, b) => a.day - b.day);
   const arrived = sorted.filter((s) => s.day <= day);
   return arrived[arrived.length - 1] ?? sorted[0];
+}
+
+/** The session's own picture from its front matter; none unless both the file and its alt text are given. */
+export function sessionPicture(meta: Record<string, string>): PictureData | undefined {
+  const src = meta.image?.trim();
+  const alt = meta.image_alt?.trim();
+  return src && alt ? { src, alt } : undefined;
+}
+
+/** The picture of the place today's session visits, or none if the session names no place or that place has no picture yet. */
+export function placePicture(session: SessionInfo | undefined, places: Record<string, PictureData>): PictureData | undefined {
+  return session?.place ? places[session.place] : undefined;
 }

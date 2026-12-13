@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Player from '../../components/Player.svelte';
 import SaveOffline from '../../components/SaveOffline.svelte';
+import Picture from '../../components/Picture.astro';
 import { listSessions } from '../../lib/session-list';
 
 export function getStaticPaths() {
@@ -14,6 +15,7 @@ const pagePath = `/sessions/${session.slug}/`;
   <main>
     <p><a href="/">← Today's session</a></p>
     <h1>{session.title}</h1>
+    {session.image && <Picture src={session.image.src} alt={session.image.alt} />}
     <Player client:load src={session.audio} title={session.title} />
     <SaveOffline client:load urls={[pagePath, session.audio]} />
     <details class="transcript">
