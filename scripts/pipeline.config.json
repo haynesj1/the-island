@@ -31,7 +31,8 @@
       "stability": 0.75,
       "similarity_boost": 0.75,
       "style": 0,
-      "speed": 0.9
+      "speed": 0.9,
+      "use_speaker_boost": true
     }
   },
   "audio": {
