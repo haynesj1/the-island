@@ -28,7 +28,7 @@ Look ahead. The land rises in uneven green slopes of pine, juniper and scrub, wi
 
 [PAUSE 5 s]
 
-To your left, the sun shines intensely golden above the rocky ridge, still high, not yet beginning to set. The sky is turning amber, coral, red, rose, vivid pink, lavender and violet, with a few thin, wispy clouds catching the colour. The nearest mountains take on tones of copper, rose and violet, and a delicate golden haze softens the distant ridges.
+To your left, the sun hangs low and golden above the rocky ridge, just beginning to set. The sky is turning amber, coral, red, rose, vivid pink, lavender and violet, with a few thin, wispy clouds catching the colour. The nearest mountains take on tones of copper, rose and violet, and a delicate golden haze softens the distant ridges.
 
 [PAUSE 6 s]
 
@@ -40,15 +40,15 @@ Listen. The smallest waves folding onto the shore. Faint cicadas, further back i
 
 [SILENCE 8 s]
 
-Breathe in the clean salt air, with pine resin drifting down from the slopes and the scent of warm herbs on the breeze.
+You might notice the clean salt air, with pine resin drifting down from the slopes and the scent of warm herbs on the breeze.
 
 [PAUSE 5 s]
 
-Feel the breeze, very light on your face. The air is clear and crisp. The same breeze that moves the pines touches your skin, and the same water that fills the cove moves around your feet. You are not watching this place from outside. You are part of it.
+Feel the breeze, very light on your face. The air is clear and crisp. The same breeze that moves the pines touches your skin, and the same water that fills the cove moves around your feet. You can feel at home here.
 
 [PAUSE 6 s]
 
-Whatever you brought with you, you can set it down on the sand for now. Just for these few minutes, it doesn't need to matter. There is nowhere else you would rather be.
+Whatever you brought with you, you can set it down on the sand for now. Just for these few minutes, it doesn't need to matter. For now, there is nowhere else you need to be.
 
 [SILENCE 8 s]
 
@@ -72,7 +72,7 @@ It is time to begin returning, slowly. Let the cove stay with you as a quiet bac
 
 [PAUSE 5 s]
 
-Let your breath deepen a little. Feel your feet on the floor, or your body supported by the seat or bed beneath you.
+Let your breath find its own easy pace. Feel your feet on the floor, or your body supported by the seat or bed beneath you.
 
 [PAUSE 4 s]
 
