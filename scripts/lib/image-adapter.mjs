@@ -7,15 +7,16 @@
 // A job that is still being made: the current names, then the two older ones.
 const WAITING = ['Pending', 'Reasoning', 'Generating', 'Queued', 'Processing'];
 
-/** The image service adapter: `generate({ prompt, seed })` returns `{ png: Buffer, costUsd }`. */
+/** The image service adapter: `generate({ prompt, seed })` returns `{ png: Buffer, costUsd }`. An optional `reference` (PNG Buffer) is sent as the input picture, so a place stays recognisable. */
 export function fluxAdapter(image, apiKey, { fetchImpl = fetch, sleep = (ms) => new Promise((r) => globalThis.setTimeout(r, ms)), maxPolls = 60 } = {}) {
   if (!apiKey) throw new Error('IMAGE_API_KEY is not set in the environment');
   return {
-    async generate({ prompt, seed }) {
+    /** @param {{ prompt: string, seed: number, reference?: Buffer | null }} args */
+    async generate({ prompt, seed, reference }) {
       const create = await fetchImpl(`${image.baseUrl}/v1/${image.model}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-key': apiKey },
-        body: JSON.stringify({ prompt, seed, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2, disable_pup: true }),
+        body: JSON.stringify({ prompt, seed, width: image.width, height: image.height, output_format: 'png', safety_tolerance: 2, disable_pup: true, ...(reference ? { input_image: reference.toString('base64') } : {}) }),
       });
       if (!create.ok) throw new Error(`image service returned ${create.status}`);
       const job = await create.json();

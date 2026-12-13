@@ -70,5 +70,10 @@
         ]
       }
     ]
+  },
+  "staging": {
+    "prefix": "staging",
+    "bucket": "",
+    "region": "auto"
   }
 }
