@@ -144,7 +144,9 @@ export function anthropicProvider(config, env = process.env) {
       });
       if (!res.ok) throw new Error(`model request failed: ${res.status}`);
       const j = await res.json();
-      return { text: j.content.map((c) => c.text ?? '').join(''), inputTokens: j.usage.input_tokens, outputTokens: j.usage.output_tokens };
+      // Only text blocks carry the reply; thinking blocks (on by default for this model) count toward max_tokens.
+      const text = j.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
+      return { text, stopReason: j.stop_reason, inputTokens: j.usage.input_tokens, outputTokens: j.usage.output_tokens };
     },
   };
 }
