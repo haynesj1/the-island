@@ -86,7 +86,7 @@ describe('stageSession', () => {
     const { dir, audio } = setup();
     mkdirSync(join(dir, 'public/images/places'), { recursive: true });
     writeFileSync(join(dir, 'public/images/places/the-cove.webp'), 'webp-ref');
-    const withImage = { ...places, places: places.places.map((p) => (p.id === 'the-cove' ? { ...p, image: { src: '/images/places/the-cove.webp', alt: 'a cove', credit: 'x' } } : p)) };
+    const withImage = { ...places, places: places.places.map((p: { id: string }) => (p.id === 'the-cove' ? { ...p, image: { src: '/images/places/the-cove.webp', alt: 'a cove', credit: 'x' } } : p)) };
     const f = fakes();
     const r = await stageSession({ day: 1, config, curriculum, places: withImage, audioDir: audio, root: dir, ...f });
     expect(f.prompts[0].reference?.toString()).toBe('webp-ref');
