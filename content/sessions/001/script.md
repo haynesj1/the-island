@@ -4,9 +4,7 @@ max_silence_seconds: 8
 ---
 # The Cove: Arriving at Sunset
 
-Welcome. Before we begin, a gentle note: please don't listen while driving, or while doing anything that needs your full attention. Find somewhere comfortable and supported.
-
-You can stop at any point, simply by opening your eyes and pausing the recording. There is nothing to get right.
+Welcome. Find somewhere comfortable and supported. This time is yours, to use however feels right. There is nothing to get right.
 
 You may keep your eyes open or let them close, whichever feels easier. If they stay open, let them rest on a quiet spot nearby. Either is welcome. Then choose an anchor: the slow movement of your breath, or the places where your body meets the surface beneath you. Let your attention settle there.
 
@@ -52,7 +50,7 @@ Whatever you brought with you, you can set it down on the sand for now. Just for
 
 [SILENCE 8 s]
 
-A quiet reminder: if you'd like to pause, open your eyes, or stop altogether, you are welcome to, at any time. There is no need to explain. Otherwise, stay with the shallows, and with your anchor of breath or touch.
+Stay with the shallows, and with your anchor of breath or touch.
 
 [PAUSE 5 s]
 
