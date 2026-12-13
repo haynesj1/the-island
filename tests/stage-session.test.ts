@@ -82,6 +82,16 @@ describe('stageSession', () => {
     expect(f.prompts[0].reference?.toString()).toBe('ref');
     expect(r.usedReference).toBe(true);
   });
+  it('finds the reference through the image recorded in places.json (a .webp)', async () => {
+    const { dir, audio } = setup();
+    mkdirSync(join(dir, 'public/images/places'), { recursive: true });
+    writeFileSync(join(dir, 'public/images/places/the-cove.webp'), 'webp-ref');
+    const withImage = { ...places, places: places.places.map((p: { id: string }) => (p.id === 'the-cove' ? { ...p, image: { src: '/images/places/the-cove.webp', alt: 'a cove', credit: 'x' } } : p)) };
+    const f = fakes();
+    const r = await stageSession({ day: 1, config, curriculum, places: withImage, audioDir: audio, root: dir, ...f });
+    expect(f.prompts[0].reference?.toString()).toBe('webp-ref');
+    expect(r.usedReference).toBe(true);
+  });
   it('stages nothing when the picture check rejects every attempt', async () => {
     const { dir, audio } = setup();
     const f = fakes(false);

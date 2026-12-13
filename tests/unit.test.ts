@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { FORBIDDEN_CLAIMS, TAGLINE } from '../src/lib/site';
-import { injectAssets } from '../scripts/precache-assets.mjs';
+import { injectAssets, listBuiltAssets } from '../scripts/precache-assets.mjs';
 import { SHELL_CACHE, SHELL_URLS } from '../src/lib/shell';
 
 describe('copy', () => {
@@ -30,6 +32,16 @@ describe('service worker precache of built assets', () => {
   });
   it('precaches built assets on install', () => {
     expect(sw).toContain('...BUILT_ASSETS');
+  });
+  it('lists the place pictures so the map works offline', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dist-'));
+    mkdirSync(join(dir, '_astro'));
+    mkdirSync(join(dir, 'images/places'), { recursive: true });
+    writeFileSync(join(dir, '_astro/a.css'), '');
+    writeFileSync(join(dir, 'images/places/the-cove.webp'), '');
+    writeFileSync(join(dir, 'images/places/notes.txt'), '');
+    expect(listBuiltAssets(dir)).toEqual(['/_astro/a.css', '/images/places/the-cove.webp']);
+    rmSync(dir, { recursive: true });
   });
   it('fails loudly if the placeholder is missing', () => {
     expect(() => injectAssets('nothing', [])).toThrow();

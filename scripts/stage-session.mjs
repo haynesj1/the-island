@@ -109,8 +109,14 @@ export async function stageSession({ day, config, curriculum, places, audioDir, 
   const audioFile = join(audioDir, 'session.mp3');
   const transcriptFile = join(audioDir, 'transcript.txt');
   for (const f of [audioFile, transcriptFile]) if (!existsSync(f)) throw new Error(`${f} is missing: run scripts/voice-script.mjs first`);
-  const refFile = join(root, 'public', 'images', 'places', `${place.id}.png`);
-  const reference = existsSync(refFile) ? readFileSync(refFile) : null;
+  // The approved place picture is the one recorded in places.json (a .webp); an older .png named by id still works.
+  const refCandidates = [
+    ...(typeof place.image?.src === 'string' ? [join(root, 'public', place.image.src.replace(/^\/+/, ''))] : []),
+    join(root, 'public', 'images', 'places', `${place.id}.webp`),
+    join(root, 'public', 'images', 'places', `${place.id}.png`),
+  ];
+  const refFile = refCandidates.find((f) => existsSync(f));
+  const reference = refFile ? readFileSync(refFile) : null;
   const alt = altText(place, session);
   const budget = makeBudget(config.image.trialCapUsd);
   const made = await makeChecked({

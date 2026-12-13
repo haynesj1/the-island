@@ -5,8 +5,17 @@ name: style-trial
 # Needs the repo secrets IMAGE_API_KEY (the image service) and ANTHROPIC_API_KEY (the picture check), both added by Jordan,
 # and, under Settings > Actions > General, "Allow GitHub Actions to create and approve pull requests".
 
+# "places" mode (#48): makes one picture per place in the chosen style, into public/images/places/, and opens a pull request
+# with them and a contact sheet. Jordan approves the pictures by merging it.
+
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'trial = the style trial; places = one picture for every place'
+        type: choice
+        options: [trial, places]
+        default: trial
 
 permissions:
   contents: write
@@ -31,9 +40,32 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # ubuntu-latest (24.04) no longer comes with ImageMagick; places mode needs it to turn the pictures into WebP.
+      - name: Install ImageMagick
+        if: inputs.mode == 'places'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+      - name: Make the place pictures
+        if: inputs.mode == 'places'
+        run: node scripts/style-trial.mjs --mode places
+      # Runs even when a later place failed, so pictures already paid for still reach a pull request. The contact sheet is
+      # written only once the run has started making pictures, so a run that stopped before any paid call opens none.
+      - name: Open the pull request for the place pictures
+        if: inputs.mode == 'places' && !cancelled() && hashFiles('docs/place-images/README.md') != ''
+        run: |
+          branch="place-images/run-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add public/images/places content/places.json docs/place-images
+          git commit -m "content: a picture for every place (awaiting Jordan's merge)"
+          git push origin "$branch"
+          printf '%s\n' "Place pictures for Jordan: open docs/place-images/README.md for the contact sheet." "" "Merging this pull request approves the pictures. Any place listed as left without one can be made again by running the workflow once more." > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$branch" --title "A fixed picture for every place on the island" --body-file "$RUNNER_TEMP/body.md"
       - name: Make the trial
+        if: inputs.mode != 'places'
         run: node scripts/style-trial.mjs
       - name: Open the pull request for Jordan
+        if: inputs.mode != 'places'
         run: |
           branch="style-trial/run-$GITHUB_RUN_ID"
           git config user.name "github-actions[bot]"

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { render } from '../scripts/render-world-bible.mjs';
+import { altProblems } from '../scripts/style-trial.mjs';
 
-type Place = Record<string, unknown> & { id: string; name: string; region: string; description: string; phases: number[] };
+type Place = Record<string, unknown> & { image?: { src: string; alt: string; credit: string }; id: string; name: string; region: string; description: string; phases: number[] };
 const data = JSON.parse(readFileSync('content/places.json', 'utf8')) as {
   island: { summary: string; palette: string; rules: string[]; themes: string[] };
   regions: { id: string; name: string; summary: string }[];
   places: Place[];
+  imagesPending?: string[];
 };
 
 const TEXT_FIELDS = ['name', 'description', 'timeOfDay', 'light', 'wayIn', 'wayOut', 'feeling'];
@@ -91,5 +94,37 @@ describe('world-bible.md', () => {
   it('mentions every place', () => {
     const md = readFileSync('content/world-bible.md', 'utf8');
     for (const p of data.places) expect(md).toContain(`### ${p.name}`);
+  });
+});
+
+describe('place pictures (#48)', () => {
+  const MAX_BYTES = 150 * 1024;
+  const made = data.places.filter((p) => p.image);
+  // Until the "places" run has been merged no place has a picture; after it, every place has one except those the picture check
+  // turned down twice, which are listed in `imagesPending` for Jordan.
+  it('gives every place a picture, except those listed as pending', () => {
+    if (made.length === 0) return;
+    const pending = data.imagesPending ?? [];
+    for (const id of pending) expect(data.places.map((p) => p.id), id).toContain(id);
+    for (const p of data.places) {
+      if (pending.includes(p.id)) expect(p.image, `${p.id} is pending`).toBeUndefined();
+      else expect(p.image, `${p.id} has no picture`).toBeDefined();
+    }
+  });
+  it.each(made.map((p) => [p.id, p] as const))('%s has a small picture that exists, alt text and the credit', (id, p) => {
+    const img = p.image!;
+    expect(img.src).toBe(`/images/places/${id}.webp`);
+    const file = `public${img.src}`;
+    expect(existsSync(file), file).toBe(true);
+    expect(statSync(file).size).toBeLessThanOrEqual(MAX_BYTES);
+    expect(img.alt.trim().length).toBeGreaterThan(0);
+    expect(altProblems(img.alt)).toEqual([]);
+    expect(img.credit).toBe('AI-generated image');
+  });
+  it('has no picture file for an unknown place', () => {
+    const dir = 'public/images/places';
+    if (!existsSync(dir)) return;
+    const ids = new Set(data.places.map((p) => p.id));
+    for (const f of readdirSync(dir)) expect(ids, f).toContain(f.replace(/\.webp$/, ''));
   });
 });
