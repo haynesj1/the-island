@@ -70,6 +70,35 @@ export function placeStatus(p: { visited: boolean; sessions: unknown[] }): strin
   return 'Quiet for now';
 }
 
+/**
+ * Where you could go next: up to `limit` places not yet visited that have a released session waiting,
+ * each with its earliest released session, the place whose session comes first in the programme first.
+ * Empty when no unvisited place has a released session: no count of visited or total places is ever given.
+ */
+export function nextPlaces(places: MapPlace[], limit = 3): { place: MapPlace; session: MapSession }[] {
+  return places
+    .filter((p) => !p.visited && p.sessions.length > 0)
+    .map((place) => ({ place, session: place.sessions.reduce((a, b) => (b.day < a.day ? b : a)) }))
+    .sort((a, b) => a.session.day - b.session.day)
+    .slice(0, limit);
+}
+
+/** The opening words of the "where you could go next" line, for one place or several. */
+export function nextPlacesLead(count: number): string {
+  return count === 1 ? 'A session is waiting at ' : 'Sessions are waiting at ';
+}
+
+/** What follows the item at `index` in a list of `count` names: ", ", " and ", or "." after the last. */
+export function listJoiner(index: number, count: number): string {
+  if (index === count - 1) return '.';
+  return index === count - 2 ? ' and ' : ', ';
+}
+
+/** A place name as it reads inside a sentence: "The Harbour" becomes "the Harbour". */
+export function inSentence(name: string): string {
+  return name.replace(/^The /, 'the ');
+}
+
 /** Where each region sits on the map's 320 x 240 drawing, as a centre point, with places spread around it. */
 export const REGION_CENTRES: Record<string, { x: number; y: number }> = {
   'the-cove': { x: 70, y: 175 },

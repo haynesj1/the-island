@@ -3,7 +3,7 @@
   import { loadRatings } from '../lib/calm-rating';
   import { loadVisits } from '../lib/visits';
   import {
-    dotPositions, groupByRegion, placeStatus, visitedPlaceIds,
+    dotPositions, groupByRegion, inSentence, listJoiner, nextPlaces, nextPlacesLead, placeStatus, visitedPlaceIds,
     type CurriculumEntry, type MapPlace, type MapRegion, type MapSession,
   } from '../lib/island-map';
   import { pictureProps } from '../lib/picture';
@@ -24,7 +24,8 @@
   const shown = $derived(places.map((p) => ({ ...p, visited: visited.has(p.id) })));
   const groups = $derived(groupByRegion(shown, regions));
   const dots = $derived(dotPositions(shown));
-  const beenCount = $derived(shown.filter((p) => p.visited).length);
+  const anyVisited = $derived(shown.some((p) => p.visited));
+  const next = $derived(nextPlaces(shown));
 </script>
 
 <svg class="drawing" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
@@ -36,9 +37,13 @@
   {/each}
 </svg>
 
-<p class="count" role="status">
-  {#if beenCount > 0}You have been to {beenCount} of {shown.length} places. There is no rush.{:else}Places you listen to are marked here, on this device only.{/if}
-</p>
+<div role="status">
+  {#if !anyVisited}
+    <p class="count">Places you listen to are marked here, on this device only.</p>
+  {:else if next.length > 0}
+    <p class="count next">{nextPlacesLead(next.length)}{#each next as n, i (n.place.id)}<a href={`/sessions/${n.session.slug}/`}>{inSentence(n.place.name)}</a>{listJoiner(i, next.length)}{/each}</p>
+  {/if}
+</div>
 
 {#each groups as g (g.region.id)}
   <section aria-labelledby={`region-${g.region.id}`}>
@@ -74,6 +79,7 @@
   .dot { fill: var(--paper); opacity: 0.7; }
   .dot.been { fill: var(--warm); opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
   .count { margin: 0 0 1rem; }
+  .next a { display: inline-block; min-height: 44px; line-height: 44px; }
   h2 { margin: 1.5rem 0 0.5rem; font-size: 1.25rem; font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
   .place { display: grid; grid-template-columns: 6rem 1fr; gap: 0.75rem; align-items: center; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.75rem; }

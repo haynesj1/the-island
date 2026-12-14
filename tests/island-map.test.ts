@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildMapPlaces, dotPositions, groupByRegion, placeStatus, sessionsByPlace, visitedPlaceIds } from '../src/lib/island-map';
+import { buildMapPlaces, dotPositions, groupByRegion, inSentence, listJoiner, nextPlaces, nextPlacesLead, placeStatus, sessionsByPlace, visitedPlaceIds, type MapPlace } from '../src/lib/island-map';
 
 const places = [
   { id: 'the-cove', name: 'The Cove', region: 'the-cove', image: { src: '/images/places/the-cove.webp', alt: 'A bay at sunset' } },
@@ -65,5 +65,35 @@ describe('island map', () => {
       expect(d.x).toBeGreaterThan(0); expect(d.x).toBeLessThan(320);
       expect(d.y).toBeGreaterThan(0); expect(d.y).toBeLessThan(240);
     }
+  });
+  describe('where you could go next', () => {
+    const at = (id: string, visited: boolean, days: number[]): MapPlace => ({
+      id, name: `The ${id}`, region: 'r', visited,
+      sessions: days.map((day) => ({ slug: `s${day}`, title: `Session ${day}`, day })),
+    });
+
+    it('names only unvisited places that have a released session, with their earliest session', () => {
+      const out = nextPlaces([at('cove', true, [1]), at('lane', false, []), at('harbour', false, [9, 4])]);
+      expect(out.map((n) => n.place.id)).toEqual(['harbour']);
+      expect(out[0].session.slug).toBe('s4');
+    });
+
+    it('orders places by their earliest released session and names at most three', () => {
+      const out = nextPlaces([at('d', false, [20]), at('a', false, [3]), at('c', false, [15]), at('b', false, [7, 30])]);
+      expect(out.map((n) => n.place.id)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('is empty when no unvisited place has a released session', () => {
+      expect(nextPlaces([at('cove', true, [1]), at('lane', false, [])])).toEqual([]);
+      expect(nextPlaces([])).toEqual([]);
+    });
+
+    it('reads as one calm sentence with no counts', () => {
+      const sentence = (names: string[]) => nextPlacesLead(names.length) + names.map((n, i) => inSentence(n) + listJoiner(i, names.length)).join('');
+      expect(sentence(['The Harbour'])).toBe('A session is waiting at the Harbour.');
+      expect(sentence(['The Harbour', 'The Fig Lane'])).toBe('Sessions are waiting at the Harbour and the Fig Lane.');
+      expect(sentence(['The Harbour', 'The Fig Lane', "The Shepherds' Track"])).toBe("Sessions are waiting at the Harbour, the Fig Lane and the Shepherds' Track.");
+      expect(sentence(['The Harbour', 'The Fig Lane', 'The Cove'])).not.toMatch(/\d|lock|miss|streak|badge/i);
+    });
   });
 });
