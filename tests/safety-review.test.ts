@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CostCapError } from '../scripts/generate-script.mjs';
+import { CostCapError, anthropicProvider } from '../scripts/generate-script.mjs';
 import { formatPrBody, formatReview, main, reviewScript } from '../scripts/safety-review.mjs';
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
@@ -39,6 +39,50 @@ describe('reviewScript', () => {
     const p = fake('PASS');
     await expect(reviewScript({ text, guardrails, provider: p, config, spentUsd: 5 })).rejects.toBeInstanceOf(CostCapError);
     expect(p.calls).toHaveLength(0);
+  });
+});
+
+// The reply shape behind issue #101: the model (adaptive thinking on by default) spent the whole
+// max_tokens on a thinking block, so the response held no text block and stopped at max_tokens.
+describe('reading the model reply (#101)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (body: object) => {
+    const sent: { max_tokens: number }[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body));
+      return { ok: true, status: 200, json: async () => body };
+    });
+    return sent;
+  };
+  const provider = () => anthropicProvider(config, { ANTHROPIC_API_KEY: 'test' });
+
+  it('says the review did not finish when only a thinking block came back at max_tokens', async () => {
+    reply({ content: [{ type: 'thinking', thinking: '', signature: 'sig' }], stop_reason: 'max_tokens', usage: { input_tokens: 2400, output_tokens: 1500 } });
+    const r = await reviewScript({ text, guardrails, provider: provider(), config });
+    expect(r.pass).toBe(false);
+    expect(r.findings).toEqual(['The reviewer did not finish (stop reason: max_tokens); treat as not reviewed.']);
+  });
+
+  it('reads the text block after a thinking block', async () => {
+    reply({ content: [{ type: 'thinking', thinking: '', signature: 'sig' }, { type: 'text', text: 'PASS' }], stop_reason: 'end_turn', usage: { input_tokens: 2400, output_tokens: 900 } });
+    expect((await reviewScript({ text, guardrails, provider: provider(), config })).pass).toBe(true);
+    reply({ content: [{ type: 'thinking', thinking: '', signature: 'sig' }, { type: 'text', text: '- Imagery: "dark cave"' }], stop_reason: 'end_turn', usage: { input_tokens: 2400, output_tokens: 900 } });
+    expect((await reviewScript({ text, guardrails, provider: provider(), config })).findings).toEqual(['Imagery: "dark cave"']);
+  });
+
+  it('never passes a reply that was cut short or refused, even one reading PASS', async () => {
+    reply({ content: [{ type: 'text', text: 'PASS' }], stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 10 } });
+    expect((await reviewScript({ text, guardrails, provider: provider(), config })).pass).toBe(false);
+    reply({ content: [], stop_reason: 'refusal', usage: { input_tokens: 10, output_tokens: 0 } });
+    const r = await reviewScript({ text, guardrails, provider: provider(), config });
+    expect(r.pass).toBe(false);
+    expect(r.findings[0]).toMatch(/stop reason: refusal/);
+  });
+
+  it('gives thinking room: the safety stage asks for far more than the old 1500 tokens', async () => {
+    const sent = reply({ content: [{ type: 'text', text: 'PASS' }], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } });
+    await reviewScript({ text, guardrails, provider: provider(), config });
+    expect(sent[0].max_tokens).toBeGreaterThanOrEqual(8000);
   });
 });
 

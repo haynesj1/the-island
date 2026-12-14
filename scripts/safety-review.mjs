@@ -14,7 +14,7 @@ const SYSTEM = 'You are an independent safety reviewer of guided relaxation scri
 
 /**
  * Ask the model for a safety review. `provider.complete({ stage, system, prompt, maxTokens })` as in the generator.
- * Anything other than an exact "PASS" counts as findings, so an odd reply never reads as clear.
+ * Anything other than an exact "PASS" from a finished reply counts as findings, so an odd reply never reads as clear.
  * @returns {{ pass: boolean, findings: string[], spentUsd: number }}
  */
 export async function reviewScript({ text, guardrails, provider, config, spentUsd = 0 }) {
@@ -26,6 +26,10 @@ export async function reviewScript({ text, guardrails, provider, config, spentUs
   const r = await provider.complete({ stage: 'safety', system: SYSTEM, prompt, maxTokens });
   const reply = r.text.trim();
   const cost = (r.inputTokens * price.inputPerMTokUsd + r.outputTokens * price.outputPerMTokUsd) / 1e6;
+  // A reply cut short (max_tokens, refusal, ...) is not a finished review, whatever text it holds.
+  if (r.stopReason && r.stopReason !== 'end_turn') {
+    return { pass: false, findings: [`The reviewer did not finish (stop reason: ${r.stopReason}); treat as not reviewed.`], spentUsd: spentUsd + cost };
+  }
   if (reply === 'PASS') return { pass: true, findings: [], spentUsd: spentUsd + cost };
   const findings = reply.split('\n').map((l) => l.replace(/^[-*\s]+/, '').trim()).filter(Boolean);
   return { pass: false, findings: findings.length ? findings : ['The reviewer gave an empty reply; treat as not reviewed.'], spentUsd: spentUsd + cost };
