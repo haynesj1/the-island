@@ -10,6 +10,12 @@ describe('lint-script', () => {
     expect(lintScript(read('pass.md'))).toEqual([]);
   });
 
+  it('asks for no driving notice and no permission-to-stop lines', () => {
+    const text = read('pass.md');
+    expect(text.replace(/\[(PAUSE|SILENCE) \d+ s\]/g, '')).not.toMatch(/driving|\bstop\b|\bpause\b/i);
+    expect(lintScript(text)).toEqual([]);
+  });
+
   // fixture file -> rule it must trip (and the line it must be reported on, where it is line-specific)
   const failing: [string, string, number?][] = [
     ['fail-imagery.md', 'imagery', 15],
@@ -23,16 +29,10 @@ describe('lint-script', () => {
     ['fail-silence-max.md', 'silence-max', 11],
     ['fail-budget.md', 'budget'],
     ['fail-no-opening-choice.md', 'structure-opening-choice'],
-    ['fail-no-permission-start.md', 'structure-permission-start'],
-    ['fail-no-permission-midway.md', 'structure-permission-midway'],
     ['fail-no-grounding.md', 'structure-closing-grounding'],
-    ['fail-no-driving.md', 'structure-driving-notice'],
-    ['fail-driving-affirmative.md', 'structure-driving-notice'],
     ['fail-softbreak-phrase.md', 'body-and-breath'],
-    ['fail-oneline-midway.md', 'structure-permission-midway'],
     ['fail-emphasis-phrase.md', 'body-and-breath'],
     ['fail-silence-run.md', 'silence-max'],
-    ['fail-substring-permission.md', 'structure-permission-midway'],
     ['fail-unclosed-token.md', 'tokens', 19],
     ['fail-bare-directive.md', 'tokens', 19],
     ['fail-hyphen-imagery.md', 'imagery', 19],

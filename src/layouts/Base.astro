@@ -1,8 +1,8 @@
 ---
 import { SITE_NAME, TAGLINE } from '../lib/site';
 import { SUPPORT_PATH, SUPPORT_LINK_TEXT } from '../lib/support';
-interface Props { title?: string }
-const { title = SITE_NAME } = Astro.props;
+interface Props { title?: string; description?: string }
+const { title = SITE_NAME, description = TAGLINE } = Astro.props;
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -11,7 +11,7 @@ const { title = SITE_NAME } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <slot name="head" />
-    <meta name="description" content={TAGLINE} />
+    <meta name="description" content={description} />
     <meta name="theme-color" content="#F4E9D6" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
