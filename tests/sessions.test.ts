@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReleased, localDateString, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { isReleased, localDateString, offlineUrls, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
 import curriculum from '../content/curriculum.json';
 import { placePictures } from '../src/lib/place-pictures';
 
@@ -83,5 +83,17 @@ describe('pictures on screens', () => {
   it("shows the picture of day 1's curriculum place when the script names none", () => {
     const session: SessionInfo = { ...s('001', 1), place: placeForDay(curriculum, 1) };
     expect(placePicture(session, places)?.alt).toBe('The cove at sunset');
+  });
+});
+
+describe('offlineUrls', () => {
+  const pic = (src: string) => ({ src, alt: 'A shoreline' });
+  it('saves the page, audio and a same-origin picture', () => {
+    expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3', image: pic('/images/sessions/a.webp') })).toEqual(['/sessions/a/', '/audio/a.mp3', '/images/sessions/a.webp']);
+  });
+  it('leaves out a missing or other-origin picture', () => {
+    expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3' })).toEqual(['/sessions/a/', '/audio/a.mp3']);
+    expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3', image: pic('https://media.example/a.webp') })).toEqual(['/sessions/a/', '/audio/a.mp3']);
+    expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3', image: pic('//media.example/a.webp') })).toEqual(['/sessions/a/', '/audio/a.mp3']);
   });
 });

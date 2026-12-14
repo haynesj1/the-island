@@ -2,7 +2,7 @@
 import Player from './Player.svelte';
 import SaveOffline from './SaveOffline.svelte';
 import Picture from './Picture.astro';
-import type { PictureData } from '../lib/sessions';
+import { offlineUrls, type PictureData } from '../lib/sessions';
 
 interface Props { session: { slug: string; title: string; audio: string; image?: PictureData; transcript: string[] } }
 
@@ -14,7 +14,7 @@ const pagePath = `/sessions/${session.slug}/`;
     <h1>{session.title}</h1>
     {session.image && <Picture src={session.image.src} alt={session.image.alt} />}
     <Player client:load src={session.audio} title={session.title} />
-    <SaveOffline client:load urls={[pagePath, session.audio]} />
+    <SaveOffline client:load urls={offlineUrls(pagePath, session)} />
     <details class="transcript">
       <summary>Transcript</summary>
       {session.transcript.map((p) => <p>{p}</p>)}

@@ -101,3 +101,9 @@ export function placePicture(session: SessionInfo | undefined, places: Record<st
 export function placeForDay(curriculum: { sessions: { day: number; place: string }[] }, day: number): string | undefined {
   return curriculum.sessions.find((s) => s.day === day)?.place || undefined;
 }
+
+/** Files "Save for offline" stores for a session: its page, its audio and, when the picture is a same-origin path, the picture. The worker keeps only same-origin paths, so a picture on another origin is left out. */
+export function offlineUrls(pagePath: string, session: { audio: string; image?: PictureData }): string[] {
+  const src = session.image?.src;
+  return [pagePath, session.audio, ...(src && src.startsWith('/') && !src.startsWith('//') ? [src] : [])];
+}
