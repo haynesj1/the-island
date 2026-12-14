@@ -32,7 +32,8 @@
       "wayIn": "The old path from the village, which comes out as a narrow gap in the vegetation at the far left of the beach.",
       "wayOut": "That gap in the green at the far left, and the open, pale sand of the beach all around you.",
       "feeling": "Serenity, presence, liberty and release: nowhere else you would rather be. Not escape through avoidance but freedom through complete presence, part of the landscape: the same breeze that moves the pines touches your face, and the same water that fills the cove moves around your feet. Burdens briefly stop mattering.",
-      "phases": [1, 2, 3, 4]
+      "phases": [1, 2, 3, 4],
+      "image": {"src":"/images/places/the-cove.webp","alt":"The Cove: A view where you stand with your feet just inside the water of a gently sheltered bay.","credit":"AI-generated image"}
     },
     {
       "id": "cove-in-the-morning", "name": "The Cove in the Morning", "region": "the-cove",
@@ -46,7 +47,8 @@
       "wayIn": "The path through the gap in the scrub at the far left of the beach.",
       "wayOut": "The same gap in the green, and the open beach on every side.",
       "feeling": "Quiet beginning: the island waking slowly, with nothing yet asked of the day.",
-      "phases": [1, 2]
+      "phases": [1, 2],
+      "image": {"src":"/images/places/cove-in-the-morning.webp","alt":"The Cove in the Morning: The same cove early in the day, before the sun has climbed over the slopes behind the beach.","credit":"AI-generated image"}
     },
     {
       "id": "pine-shade", "name": "The Pine Shade", "region": "the-cove",
@@ -60,7 +62,8 @@
       "wayIn": "A few steps up the beach from the water.",
       "wayOut": "The open sand in front of you, and the path's gap in the green a short walk to your left.",
       "feeling": "Rest in the heat of the day; being held by the shade while the whole bright cove stays in view.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/pine-shade.webp","alt":"The Pine Shade: At the back of the beach, where the sand meets the slope, an old umbrella pine leans out over the sand and makes a wide circle of shade.","credit":"AI-generated image"}
     },
     {
       "id": "warm-rocks", "name": "The Warm Rocks", "region": "the-cove",
@@ -74,7 +77,8 @@
       "wayIn": "A few steps along the sand from the waterline.",
       "wayOut": "The flat sand of the beach, right beside the rocks.",
       "feeling": "Warmth and ease: the sun-heated stone gives the body permission to soften.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/warm-rocks.webp","alt":"The Warm Rocks: Where the beach meets the right-hand side of the cove, low, broad slabs of pale rock lie at the level of the sand, worn smooth by the sea.","credit":"AI-generated image"}
     },
     {
       "id": "path-from-the-cove", "name": "The Path from the Cove", "region": "pine-path",
@@ -88,7 +92,8 @@
       "wayIn": "The narrow gap in the green at the far left of the cove.",
       "wayOut": "Back down the same path to the cove, whose sound you can still hear, or on along the path towards the village.",
       "feeling": "Transition, discovery and gentle movement; the serenity of the cove carried along, with a growing curiosity that the island holds more than one kind of peace.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/path-from-the-cove.webp","alt":"The Path from the Cove: The path begins as little more than a thinning in the vegetation at the far left of the cove: flat stones, dry earth, pine needles and patches of reddish soil, showing that people have walked this way for generations.","credit":"AI-generated image"}
     },
     {
       "id": "cove-glimpse", "name": "The Cove Glimpse", "region": "pine-path",
@@ -102,7 +107,8 @@
       "wayIn": "Along the path from the cove, round a gentle bend.",
       "wayOut": "The path in both directions, wide and plain to see.",
       "feeling": "Looking back with fondness: seeing how safely the cove sits within the land.",
-      "phases": [2, 3]
+      "phases": [2, 3],
+      "image": {"src":"/images/places/cove-glimpse.webp","alt":"The Cove Glimpse: A bend in the path, a little way up the hillside, where the pines open and a flat, sun-warmed stone makes a natural seat.","credit":"AI-generated image"}
     },
     {
       "id": "olive-terraces", "name": "The Olive Terraces", "region": "pine-path",
@@ -116,7 +122,8 @@
       "wayIn": "Along the path from the pines, where the first wall begins.",
       "wayOut": "The path running between the terraces in both directions.",
       "feeling": "Simplicity and continuity: land worked gently by many hands over many years.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/olive-terraces.webp","alt":"The Olive Terraces: As the path comes closer to the village, the first signs of people appear: low dry-stone walls holding small terraces of old, twisted olive trees.","credit":"AI-generated image"}
     },
     {
       "id": "fig-lane", "name": "The Fig Lane", "region": "pine-path",
@@ -130,7 +137,8 @@
       "wayIn": "From the Olive Terraces, where the path narrows between walls.",
       "wayOut": "On into the village, already in earshot, or back up the path to the terraces.",
       "feeling": "Anticipation and welcome: wilderness gently giving way to company.",
-      "phases": [2, 3]
+      "phases": [2, 3],
+      "image": {"src":"/images/places/fig-lane.webp","alt":"The Fig Lane: The path becomes a narrow lane between weathered stone walls, with fig trees and vines leaning over them.","credit":"AI-generated image"}
     },
     {
       "id": "the-harbour", "name": "The Harbour", "region": "fishing-village",
@@ -144,7 +152,8 @@
       "wayIn": "Down the Fig Lane into the village and out onto the quay.",
       "wayOut": "Any of the lanes leading up from the quay, or back the way you came.",
       "feeling": "Belonging and meaningful work: life here is not rushed through or optimised; people are simply living it.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/the-harbour.webp","alt":"The Harbour: A small natural harbour with the village built gently round it, in uneven rows of whitewashed and pale stone houses with faded blue, green and sun-softened red shutters.","credit":"AI-generated image"}
     },
     {
       "id": "harbour-taverna", "name": "The Harbour Taverna", "region": "fishing-village",
@@ -158,7 +167,8 @@
       "wayIn": "A few steps along the quay from the boats.",
       "wayOut": "The open quay in front, and the lanes behind.",
       "feeling": "Connection and ease: being among people without needing to do or say anything.",
-      "phases": [2, 3, 4]
+      "phases": [2, 3, 4],
+      "image": {"src":"/images/places/harbour-taverna.webp","alt":"The Harbour Taverna: A small taverna right by the harbour, with simple wooden tables and rush-seated chairs set out under a vine.","credit":"AI-generated image"}
     },
     {
       "id": "whitewashed-lanes", "name": "The Whitewashed Lanes", "region": "fishing-village",
@@ -172,7 +182,8 @@
       "wayIn": "Up any lane from the harbour.",
       "wayOut": "Every lane runs back down to the harbour, in view below.",
       "feeling": "Simplicity and community: small daily tasks done slowly and well.",
-      "phases": [1, 2, 3]
+      "phases": [1, 2, 3],
+      "image": {"src":"/images/places/whitewashed-lanes.webp","alt":"The Whitewashed Lanes: Narrow, irregular lanes climb a little from the harbour between whitewashed walls, their stones smoothed by long use.","credit":"AI-generated image"}
     },
     {
       "id": "bakery-step", "name": "The Bakery Step", "region": "fishing-village",
@@ -186,7 +197,8 @@
       "wayIn": "A short walk up the lane from the harbour.",
       "wayOut": "The lane in front of you, running down to the harbour.",
       "feeling": "Being cared for in a simple way: warmth, food and the village starting its day.",
-      "phases": [1, 2]
+      "phases": [1, 2],
+      "image": {"src":"/images/places/bakery-step.webp","alt":"The Bakery Step: A wide, whitewashed step outside the village bakery, where the wood-fired oven has been lit since before dawn.","credit":"AI-generated image"}
     },
     {
       "id": "shepherds-track", "name": "The Shepherds' Track", "region": "high-plateau",
@@ -200,7 +212,8 @@
       "wayIn": "From the top of the village lanes, past the last walls.",
       "wayOut": "Back down the same track, with the village roofs in sight below.",
       "feeling": "Spaciousness growing with every step: the coast left behind and the sky opening up.",
-      "phases": [2, 3, 4]
+      "phases": [2, 3, 4],
+      "image": {"src":"/images/places/shepherds-track.webp","alt":"The Shepherds' Track: Beyond the last houses, an old track climbs gently into the hills.","credit":"AI-generated image"}
     },
     {
       "id": "threshing-floor", "name": "The Threshing Floor", "region": "high-plateau",
@@ -214,7 +227,8 @@
       "wayIn": "A short side path from the Shepherds' Track.",
       "wayOut": "The side path back to the track, plain to see across the open ground.",
       "feeling": "Simplicity and continuity with the past: a quiet place where generations worked, now at rest.",
-      "phases": [2, 3, 4]
+      "phases": [2, 3, 4],
+      "image": {"src":"/images/places/threshing-floor.webp","alt":"The Threshing Floor: On a broad, level shoulder of the hills sits an old threshing floor: a wide circle of flat stones ringed by a low kerb, unused now and warmed by the sun.","credit":"AI-generated image"}
     },
     {
       "id": "the-high-plateau", "name": "The High Plateau", "region": "high-plateau",
@@ -228,7 +242,8 @@
       "wayIn": "The Shepherds' Track, arriving on the wide, level terrace.",
       "wayOut": "The same track, easy to follow, with the village lights below to guide you.",
       "feeling": "Perspective and wonder: the things you worry about are small within something much larger. Awe without feeling insignificant; spaciousness and gentle humility.",
-      "phases": [3, 4]
+      "phases": [3, 4],
+      "image": {"src":"/images/places/the-high-plateau.webp","alt":"The High Plateau: The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter.","credit":"AI-generated image"}
     },
     {
       "id": "thyme-slope", "name": "The Thyme Slope", "region": "high-plateau",
@@ -242,7 +257,8 @@
       "wayIn": "A step off the Shepherds' Track.",
       "wayOut": "The track, a few steps away and always in view.",
       "feeling": "Connection with nature: being one more small, unhurried thing among the bees and flowers.",
-      "phases": [1, 2]
+      "phases": [1, 2],
+      "image": {"src":"/images/places/thyme-slope.webp","alt":"The Thyme Slope: A broad, gentle slope near the plateau, covered in low, flowering wild thyme and grey sage.","credit":"AI-generated image"}
     }
   ]
 }
