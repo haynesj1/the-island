@@ -12,7 +12,7 @@ const pagePath = `/sessions/${session.slug}/`;
 ---
 <Base title={`${session.title} – The Island`}>
   <main>
-    <p><a href="/">← Today's session</a></p>
+    <p><a href="/">← Today's session</a> · <a href="/map/">Island map</a></p>
     <h1>{session.title}</h1>
     <Player client:load src={session.audio} title={session.title} />
     <SaveOffline client:load urls={[pagePath, session.audio]} />

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import IslandMap from '../components/IslandMap.svelte';
+import places from '../../content/places.json';
+import curriculum from '../../content/curriculum.json';
+import { listSessions } from '../lib/session-list';
+import { buildMapPlaces } from '../lib/island-map';
+import { SITE_NAME } from '../lib/site';
+const sessions = listSessions().map(({ slug, day, title }) => ({ slug, day, title }));
+const entries = curriculum.sessions.map(({ day, place }) => ({ day, place }));
+const mapPlaces = buildMapPlaces(places.places, sessions, entries);
+const regions = places.regions.map(({ id, name }) => ({ id, name }));
+---
+<Base title={`The island map – ${SITE_NAME}`}>
+  <main>
+    <p><a href="/">← Today's session</a></p>
+    <h1>The island map</h1>
+    <p>Every place on the island. Come back to any of them whenever you like.</p>
+    <IslandMap client:load places={mapPlaces} {regions} {sessions} curriculum={entries} />
+  </main>
+</Base>
+<style>
+  main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-weight: 600; margin: 0 0 0.5rem; }
+</style>
