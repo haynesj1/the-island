@@ -1,4 +1,5 @@
-import { isReleased, parseScript, sessionPicture, type SessionInfo } from './sessions';
+import curriculum from '../../content/curriculum.json';
+import { isReleased, parseScript, placeForDay, sessionPicture, type SessionInfo } from './sessions';
 
 const scripts = import.meta.glob('/content/sessions/*/script.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -11,7 +12,7 @@ export function listSessions(): (SessionInfo & { transcript: string[] })[] {
       const { meta, title, transcript } = parseScript(text);
       const day = Number(meta.day ?? (/^\d+$/.test(slug) ? slug : 0));
       const minutes = Number(meta.speech_minutes);
-      return { slug, day, title, audio: meta.audio ?? `/audio/${slug}.mp3`, minutes: Number.isFinite(minutes) ? Math.round(minutes) : undefined, place: meta.place || undefined, image: sessionPicture(meta), transcript };
+      return { slug, day, title, audio: meta.audio ?? `/audio/${slug}.mp3`, minutes: Number.isFinite(minutes) ? Math.round(minutes) : undefined, place: meta.place || placeForDay(curriculum, day), image: sessionPicture(meta), transcript };
     })
     .sort((a, b) => a.day - b.day);
 }

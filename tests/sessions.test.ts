@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isReleased, localDateString, parseScript, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { isReleased, localDateString, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import curriculum from '../content/curriculum.json';
 import { placePictures } from '../src/lib/place-pictures';
 
 const s = (slug: string, day: number): SessionInfo => ({ slug, day, title: slug, audio: `/audio/${slug}.mp3` });
@@ -73,5 +74,14 @@ describe('pictures on screens', () => {
   });
   it('lists only the places that have a picture with alt text', () => {
     expect(placePictures([{ id: 'a', image: { src: '/a.webp', alt: 'A' } }, { id: 'b' }, { id: 'c', image: { src: '/c.webp' } }])).toEqual({ a: { src: '/a.webp', alt: 'A' } });
+  });
+  it("finds a day's place in the real curriculum, and none for day 0 or an unlisted day", () => {
+    expect(placeForDay(curriculum, 1)).toBe('the-cove');
+    expect(placeForDay(curriculum, 0)).toBeUndefined();
+    expect(placeForDay(curriculum, 2)).toBeUndefined();
+  });
+  it("shows the picture of day 1's curriculum place when the script names none", () => {
+    const session: SessionInfo = { ...s('001', 1), place: placeForDay(curriculum, 1) };
+    expect(placePicture(session, places)?.alt).toBe('The cove at sunset');
   });
 });

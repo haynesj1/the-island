@@ -7,7 +7,7 @@ export interface SessionInfo {
   title: string;
   audio: string;
   minutes?: number;
-  /** Id of the place the session visits (`place:` in its front matter), used to choose the home page picture. */
+  /** Id of the place the session visits (from `content/curriculum.json` by day; `place:` in its front matter overrides it), used to choose the home page picture. */
   place?: string;
   /** The session's own picture, from `image:` and `image_alt:` in its front matter. Absent until Jordan approves one. */
   image?: PictureData;
@@ -95,4 +95,9 @@ export function sessionPicture(meta: Record<string, string>): PictureData | unde
 /** The picture of the place today's session visits, or none if the session names no place or that place has no picture yet. */
 export function placePicture(session: SessionInfo | undefined, places: Record<string, PictureData>): PictureData | undefined {
   return session?.place ? places[session.place] : undefined;
+}
+
+/** The place a programme day visits, from `sessions[].place` in content/curriculum.json; none for a day the map does not list. */
+export function placeForDay(curriculum: { sessions: { day: number; place: string }[] }, day: number): string | undefined {
+  return curriculum.sessions.find((s) => s.day === day)?.place || undefined;
 }

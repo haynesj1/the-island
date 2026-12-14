@@ -1,0 +1,28 @@
+---
+import Player from './Player.svelte';
+import SaveOffline from './SaveOffline.svelte';
+import Picture from './Picture.astro';
+import type { PictureData } from '../lib/sessions';
+
+interface Props { session: { slug: string; title: string; audio: string; image?: PictureData; transcript: string[] } }
+
+const { session } = Astro.props;
+const pagePath = `/sessions/${session.slug}/`;
+---
+  <main>
+    <p><a href="/">← Today's session</a></p>
+    <h1>{session.title}</h1>
+    {session.image && <Picture src={session.image.src} alt={session.image.alt} />}
+    <Player client:load src={session.audio} title={session.title} />
+    <SaveOffline client:load urls={[pagePath, session.audio]} />
+    <details class="transcript">
+      <summary>Transcript</summary>
+      {session.transcript.map((p) => <p>{p}</p>)}
+    </details>
+  </main>
+<style>
+  main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-weight: 600; margin: 0 0 0.5rem; }
+  .transcript { margin-top: 2rem; }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+</style>
