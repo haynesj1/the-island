@@ -250,16 +250,16 @@ On a broad, level shoulder of the hills sits an old threshing floor: a wide circ
 
 ### The High Plateau
 
-The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter. You stand well back from where the land begins to slope away. From here you can see the cove far below as a small turquoise shape held by the land, the village and harbour in another direction, and beyond both a vast, calm sea. As twilight comes, the stone still holds the day's warmth while the air turns cooler, and the sky slowly fills with stars, with no artificial light to hide them.
+The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter. The ground is flat in every direction, with grass and thyme between pale stones. From here you can see the cove in the distance as a small turquoise shape held by the land, the village and harbour in another direction, and beyond both a vast, calm sea. In the soft late-afternoon light, the stone holds the day's warmth while the air stays gently cool, and a wide, open sky rests over everything.
 
-- **Sights:** the cove far below, small and turquoise; the village and harbour in another direction, its first lights coming on; a vast, calm sea in the last light; the first stars, then many; a low stone wall and a weathered shepherd's shelter
-- **Sounds:** a cool, steady breeze; crickets starting up; a goat bell far off, then quiet
-- **Textures:** stone still warm from the day; cooler air on the face and arms; dry grass underfoot
-- **Smells:** cooling thyme; warm stone; a faint trace of salt carried up from the sea
-- **Time of day:** twilight, as the first stars appear
-- **Light:** The last rose and violet light in the west, the village lights below and a sky filling with stars.
+- **Sights:** the cove in the distance, small and turquoise; the village and harbour in another direction, its roofs warm in the sun; a vast, calm sea in the soft light; a wide, open sky with a few slow clouds; a low stone wall and a weathered shepherd's shelter
+- **Sounds:** a cool, steady breeze; cicadas in the dry grass; a goat bell far off
+- **Textures:** stone still warm from the day; a cool breeze on the face and arms; dry grass underfoot
+- **Smells:** warm thyme; warm stone; a faint trace of salt carried up from the sea
+- **Time of day:** late afternoon
+- **Light:** Soft, golden late-afternoon light across the open grass, with a wide, clear sky above.
 - **Way in:** The Shepherds' Track, arriving on the wide, level terrace.
-- **Way out:** The same track, easy to follow, with the village lights below to guide you.
+- **Way out:** The same track, easy to follow, with the village roofs ahead to guide you.
 - **Feeling:** Perspective and wonder: the things you worry about are small within something much larger. Awe without feeling insignificant; spaciousness and gentle humility.
 - **Suits phases:** 3, 4
 
