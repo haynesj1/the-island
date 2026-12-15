@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { assemble, checkLoudness, httpProvider, LoudnessError, main, measure, segments, transcript, voiceScript } from '../scripts/voice-script.mjs';
+
+// Checked once: can ffmpeg be run? Cases that master or encode audio need it.
+const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const inCI = process.env.CI === 'true';
+const ffmpegCase = hasFfmpeg || inCI ? it : it.skip.bind(null);
+const noFfmpeg = 'skipped: ffmpeg is not installed on this machine';
+if (!hasFfmpeg) console.warn(`voice-script tests: ${noFfmpeg}; cases that need it are skipped.`);
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 const short = '---\nspeech_minutes: 1\nmax_silence_seconds: 20\n---\n# Title\n\nHello there. [PAUSE 2 s]\n\nSecond line.   [SILENCE 3 s]\n\nEnd.\n';
@@ -44,8 +52,14 @@ describe('assemble', () => {
   });
 });
 
+describe('ffmpeg', () => {
+  it('is installed when running in CI (a missing ffmpeg there is a failure, not a skip)', () => {
+    if (inCI) expect(hasFfmpeg, 'ffmpeg is not installed but CI=true').toBe(true);
+  });
+});
+
 describe('voiceScript', () => {
-  it('voices with the fixed config, masters to target and writes the transcript', async () => {
+  ffmpegCase('voices with the fixed config, masters to target and writes the transcript', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
     const p = fakeProvider();
     const r = await voiceScript({ text: short, provider: p, config, outDir });
@@ -56,7 +70,7 @@ describe('voiceScript', () => {
     expect(Math.abs(m.lufs + 16)).toBeLessThanOrEqual(1);
     expect(m.truePeak).toBeLessThanOrEqual(-1);
   }, 60000);
-  it('fails the run when the audio cannot be brought to target (silence only)', async () => {
+  ffmpegCase('fails the run when the audio cannot be brought to target (silence only)', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
     await expect(voiceScript({ text: '[SILENCE 2 s]\n', provider: fakeProvider(), config, outDir })).rejects.toThrow();
   }, 60000);
@@ -120,7 +134,7 @@ describe('main (command line)', () => {
     expect(await main(['--day', '8'], { VOICE_API_KEY: 'k' }, root)).toBe(1);
   });
 
-  it('pads the day, voices the script and writes audio and transcript to --out', async () => {
+  ffmpegCase('pads the day, voices the script and writes audio and transcript to --out', async () => {
     quiet();
     const provider = fakeProvider();
     const urls: string[] = [];
