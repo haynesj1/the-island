@@ -10,6 +10,7 @@
     "check": "astro check",
     "lint": "eslint .",
     "generate:script": "node scripts/generate-script.mjs",
+    "check:launch": "node scripts/check-launch.mjs",
     "lint:scripts": "node scripts/lint-script.mjs content/sessions",
     "test:unit": "vitest run",
     "test:e2e": "playwright test"
