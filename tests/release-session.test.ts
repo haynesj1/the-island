@@ -41,6 +41,13 @@ describe('daysToRelease', () => {
     expect(daysToRelease([{ path: 'content/sessions/placeholder/script.md', before: draft, after: good }])).toEqual([]);
     expect(dayOfPath('content/sessions/7/../script.md')).toBeNull();
   });
+  it('reads CRLF front matter the same as LF', async () => {
+    const crlf = good.replace(/\r?\n/g, '\r\n');
+    expect(daysToRelease([{ path: p, before: draft, after: crlf }])).toEqual([7]);
+    const storage = fakeStorage(staged);
+    await releaseSession({ day: 7, config, scriptText: crlf, storage });
+    expect(storage.copies).toHaveLength(3);
+  });
 });
 
 describe('releasePlan and releaseSession', () => {

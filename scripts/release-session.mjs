@@ -27,7 +27,7 @@ export function publicKey(config, day, name) {
 }
 
 const frontMatter = (text) => {
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   const meta = {};
   if (lines[0]?.trim() === '---') {
     const end = lines.indexOf('---', 1);
