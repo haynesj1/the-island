@@ -80,5 +80,13 @@
     "prefix": "staging",
     "bucket": "",
     "region": "auto"
+  },
+  "release": {
+    "prefix": "sessions",
+    "files": [
+      "session.mp3",
+      "image.png",
+      "transcript.txt"
+    ]
   }
 }
