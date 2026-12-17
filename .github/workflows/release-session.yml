@@ -20,8 +20,10 @@ on:
 permissions:
   contents: read
 
+# One group per commit: a shared group would cancel a pending run when a newer one queues, and that run's session
+# (found from its own github.event.before) would never be copied. Copies are idempotent, so overlapping runs are safe.
 concurrency:
-  group: release-session
+  group: release-session-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

@@ -133,3 +133,16 @@ describe('only the release script writes to the public prefix', () => {
     }
   });
 });
+
+describe('release workflow', () => {
+  const wf = readFileSync('.github/workflows/release-session.yml', 'utf8');
+  it('gives each commit its own concurrency group, so a queued release is never cancelled by a newer one', () => {
+    expect(wf).toMatch(/group: release-session-\$\{\{ github\.sha \}\}/);
+    expect(wf).not.toMatch(/group: release-session\s*$/m);
+    expect(wf).toMatch(/cancel-in-progress: false/);
+  });
+  it('only runs on main', () => {
+    expect(wf).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+    expect(wf).toMatch(/ref: main/);
+  });
+});
