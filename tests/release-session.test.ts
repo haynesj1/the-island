@@ -100,7 +100,7 @@ describe('main', () => {
 });
 
 describe('r2Release', () => {
-  const creds = { accountId: 'acc', accessKeyId: 'AK', secretAccessKey: 'SK', bucket: 'b' };
+  const creds = { accountId: 'acc', accessKeyId: 'AK', secretAccessKey: 'SK', bucket: 'b', publicBucket: 'pub' };
   type Call = { url: string; init: { method: string; headers: Record<string, string> } };
   const fakeFetch = (status: number, calls: Call[]) => (async (url: string, init: Call['init']) => { calls.push({ url, init }); return { ok: status < 300, status }; }) as unknown as typeof fetch;
   it('signs a HEAD and a server-side copy, with the source named in a signed header', async () => {
@@ -109,11 +109,15 @@ describe('r2Release', () => {
     expect(await r2.exists('staging/007/session.mp3')).toBe(true);
     await r2.copy('staging/007/session.mp3', 'sessions/007/session.mp3');
     expect(calls[0].init.method).toBe('HEAD');
-    expect(calls[1].url).toBe('https://acc.r2.cloudflarestorage.com/b/sessions/007/session.mp3');
+    expect(calls[1].url).toBe('https://acc.r2.cloudflarestorage.com/pub/sessions/007/session.mp3');
     expect(calls[1].init.headers['x-amz-copy-source']).toBe('/b/staging/007/session.mp3');
     expect(calls[1].init.headers.authorization).toMatch(/SignedHeaders=host;x-amz-content-sha256;x-amz-copy-source;x-amz-date, Signature=[0-9a-f]{64}$/);
   });
-  it('treats 404 as missing, other errors as errors, and needs all four settings', async () => {
+  it('refuses a public bucket that is the staging bucket, or missing', () => {
+    expect(() => r2Release({ ...creds, publicBucket: 'b' })).toThrow(/different bucket/);
+    expect(() => r2Release({ ...creds, publicBucket: '' })).toThrow(/must all be set/);
+  });
+  it('treats 404 as missing, other errors as errors, and needs all the settings', async () => {
     expect(await r2Release(creds, { fetchImpl: fakeFetch(404, []) }).exists('k')).toBe(false);
     await expect(r2Release(creds, { fetchImpl: fakeFetch(500, []) }).exists('k')).rejects.toThrow(/500/);
     await expect(r2Release(creds, { fetchImpl: fakeFetch(403, []) }).copy('a', 'b')).rejects.toThrow(/403/);

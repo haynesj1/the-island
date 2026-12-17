@@ -4,7 +4,7 @@
 // This is the only script that writes to the public prefix.
 // Usage: node scripts/release-session.mjs --from BASE_SHA   (every script whose `released: true` changed since BASE_SHA)
 //        node scripts/release-session.mjs --day N          (one day, by hand; the script must already say `released: true`)
-// Secrets read from the environment only: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
+// Secrets read from the environment only: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (private staging), R2_PUBLIC_BUCKET (the only bucket served publicly).
 import { createHash, createHmac } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -74,14 +74,16 @@ export async function releaseSession(args) {
 }
 
 /** R2's S3-compatible API (SigV4, node:crypto only): HEAD and server-side copy. Tests pass a fake with the same methods. */
-export function r2Release({ accountId, accessKeyId, secretAccessKey, bucket, region = 'auto' }, { fetchImpl = fetch, now = () => new Date() } = {}) {
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) throw new Error('R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET must all be set');
+export function r2Release({ accountId, accessKeyId, secretAccessKey, bucket, publicBucket, region = 'auto' }, { fetchImpl = fetch, now = () => new Date() } = {}) {
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBucket) throw new Error('R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and R2_PUBLIC_BUCKET must all be set');
+  // Staging is private; the public bucket is the only one served. They must be different buckets, or staged files would be public too.
+  if (publicBucket === bucket) throw new Error('R2_PUBLIC_BUCKET must be a different bucket from the private staging bucket R2_BUCKET');
   const host = `${accountId}.r2.cloudflarestorage.com`;
-  const objectPath = (key) => `/${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`;
-  const send = (method, key, extra = {}) => {
+  const objectPath = (key, b = bucket) => `/${b}/${key.split('/').map(encodeURIComponent).join('/')}`;
+  const send = (method, key, extra = {}, b = bucket) => {
     const amz = now().toISOString().replace(/[-:]|\.\d{3}/g, '');
     const date = amz.slice(0, 8);
-    const path = objectPath(key);
+    const path = objectPath(key, b);
     const hash = sha('');
     const h = { host, 'x-amz-content-sha256': hash, 'x-amz-date': amz, ...extra };
     const names = Object.keys(h).sort();
@@ -99,7 +101,7 @@ export function r2Release({ accountId, accessKeyId, secretAccessKey, bucket, reg
       return true;
     },
     async copy(from, to) {
-      const res = await send('PUT', to, { 'x-amz-copy-source': objectPath(from) });
+      const res = await send('PUT', to, { 'x-amz-copy-source': objectPath(from) }, publicBucket);
       if (!res.ok) throw new Error(`copy of ${from} to ${to} returned ${res.status}`);
       return to;
     },
@@ -124,7 +126,7 @@ export async function main(argv, env = process.env, root = '.', deps = {}) {
     const config = JSON.parse(readFileSync(join(root, 'scripts/pipeline.config.json'), 'utf8'));
     const days = d >= 0 ? [Number(argv[d + 1])] : daysToRelease((deps.changedScripts ?? changedScripts)(argv[f + 1], root));
     if (!days.length) { console.error('No script was newly released: nothing copied.'); return 0; }
-    const storage = deps.storage ?? r2Release({ accountId: env.R2_ACCOUNT_ID, accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, bucket: env.R2_BUCKET || config.staging.bucket, region: config.staging.region });
+    const storage = deps.storage ?? r2Release({ accountId: env.R2_ACCOUNT_ID, accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, bucket: env.R2_BUCKET || config.staging.bucket, publicBucket: env.R2_PUBLIC_BUCKET, region: config.staging.region });
     let failed = 0;
     for (const day of days) {
       const file = join(root, 'content/sessions', dayDir(day), 'script.md');
