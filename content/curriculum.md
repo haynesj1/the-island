@@ -8,7 +8,7 @@ One session about a week, over 100 days. Day 1 is Monday 16 November 2026. Lengt
 |---|---|---|---|---|
 | 1. Arrival | 1–42 | Settling in: choosing eyes open or closed, one anchor, and getting to know the island's gentlest places by daylight. | 8–12 min | 10 s |
 | 2. Wandering | 43–70 | Moving slowly along the island's paths, with more room to notice sounds, textures and light. | 10–14 min | 20 s |
-| 3. Belonging | 71–91 | Sharing the island with its people and its high, open places, with longer pauses to simply be there. | 12–16 min | 30 s |
+| 3. Belonging | 71–91 | Sharing the island with its people and its wide, open places, with longer pauses to simply be there. | 12–16 min | 30 s |
 | 4. Perspective | 92–100 | Looking back over the whole island from its quietest places, with the longest pauses. | 14–18 min | 40 s |
 
 ## Sessions
@@ -30,5 +30,5 @@ Phase 1 is planned in full; later phases are outlines to refine once earlier ses
 | s11 | 71 | 3 | whitewashed-lanes | Wander the whitewashed lanes of the village. | 12 min | 11 min | 1155 | 25 s |
 | s12 | 78 | 3 | harbour-taverna | Sit with the village at the harbour taverna. | 14 min | 13 min | 1365 | 25 s |
 | s13 | 85 | 3 | threshing-floor | Rest on the old threshing floor in the open air. | 16 min | 15 min | 1575 | 30 s |
-| s14 | 92 | 4 | the-high-plateau | Take in the island from the high plateau. | 16 min | 15 min | 1575 | 35 s |
+| s14 | 92 | 4 | the-plateau | Take in the island from the wide, open plateau. | 16 min | 15 min | 1575 | 35 s |
 | s15 | 99 | 4 | the-cove | Come home to the cove at sunset. | 18 min | 17 min | 1785 | 40 s |
