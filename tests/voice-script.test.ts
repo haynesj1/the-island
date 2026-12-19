@@ -134,6 +134,19 @@ describe('httpProvider stitching', () => {
     }
   }, 60000);
 
+  it('drops older request ids when a response has none, so the next request uses text context', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const f = (async (_u: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      return new Response(new Uint8Array(4), { headers: bodies.length === 1 ? { 'request-id': 'r1' } : {} });
+    }) as unknown as typeof fetch;
+    const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
+    await voiceScript({ text: 'One. [PAUSE 1 s]\n\nTwo. [PAUSE 1 s]\n\nThree.\n', provider: httpProvider(voice, 'k', f), config: { ...config, audio: { ...config.audio, targetLufs: 0 } }, outDir }).catch(() => {});
+    expect(bodies[1]).toMatchObject({ previous_request_ids: ['r1'] });
+    expect(bodies[2]).toMatchObject({ previous_text: 'Two.' });
+    expect(bodies[2]).not.toHaveProperty('previous_request_ids');
+  }, 60000);
+
   it('carries on with text context only when the response has no request-id header', async () => {
     const { bodies, f } = recorder();
     const p = httpProvider(voice, 'k', f);

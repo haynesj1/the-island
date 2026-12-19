@@ -129,7 +129,8 @@ export async function voiceScript({ text, provider, config, outDir }) {
     const context = { previousText: speech[n - 1]?.text, nextText: speech[n + 1]?.text, previousRequestIds: ids.slice(-3) };
     n++;
     const r = await provider.synthesize(s.text, context);
-    if (r.requestId) ids.push(r.requestId);
+    // A missing id breaks the chain: the API ignores previous_text when ids are sent, so stale ids would hide the real preceding speech.
+    if (r.requestId) ids.push(r.requestId); else ids.length = 0;
     parts.push({ type: 'speech', pcm: r.pcm });
   }
   mkdirSync(outDir, { recursive: true });
