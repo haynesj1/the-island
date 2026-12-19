@@ -5,24 +5,27 @@ install: npm ci
 verify: npm run lint && npm run check && npm run test:unit && npm run build
 e2e: npx playwright test --trace off
 # coverage, dead_code and mutation are not set up yet.
-# Agent-safe tier (portfolio-ops decision 0005): agent PRs for queued, non-pivotal issues merge without human-approved unless they touch a path below.
+# Agent-safe tier (portfolio-ops decision 0005): agent PRs for queued issues not marked as an item of the fixed list merge without human-approved unless they touch a path below.
 agent_safe: true
 agent_max_lines: 400
-# Trial (portfolio-ops decision 0017): a pull request held only by a pivotal_paths file goes to the stronger session's check, not to Jordan, when the issue it implements names a spec that is approved on the default branch. To turn it off, remove the next line.
-pivotal_spec_check: true
+# The checked tier: an agent PR that touches one of these needs a passing check of its head commit, or human-approved.
+# Screens are here: the check compares them with their spec and pictures (portfolio-ops decision 0026).
 sensitive_paths:
-  - docs/script-guardrails.md  # safety rules every session script must pass
-  - scripts/lint-script.mjs  # the automated safety lint; a wrong change could let an unsafe script through
-  - tests/fixtures/scripts/  # fixtures that prove the safety lint rejects unsafe scripts
-  - content/sessions/  # session scripts; publishing is never automatic, Jordan listens first
+  - src/pages/index.astro  # screen: the landing screen, what the app is in five seconds
+  - src/components/Player.svelte  # screen: the listening flow, rate, listen, rate again
+  - src/layouts/Base.astro  # screen: the frame around every screen
   - content/world-bible.md  # fixes the island's places so every session stays consistent
   - content/places.json  # place data other parts of the app rely on
   - public/sw.js  # service worker; a bad change can break offline use or serve stale pages
   - src/lib/shell.ts  # offline cache name and precache list used by the service worker
   - scripts/precache-assets.mjs  # post-build step that rewrites the service worker
-  - astro.config.mjs  # build and deploy configuration
+# The short list (portfolio-ops decision 0026): paths that carry an item of the fixed list. Always human-approved.
 pivotal_paths:
-  - src/pages/index.astro  # the landing screen: what the app is, in five seconds
-  - src/components/Player.svelte  # the listening flow: rate, listen, rate again
-  - src/layouts/Base.astro  # the frame around every screen
-  - src/lib/site.ts  # the tagline and public wording, which carry the no-claims rule
+  - src/lib/site.ts  # L6: the tagline and public wording, which carry the no-claims rule
+  - content/sessions/  # L2: session scripts; publishing an episode is never automatic, Jordan listens first
+  - scripts/release-session.mjs  # L2: releases a session to listeners
+  - astro.config.mjs  # L2: build and deploy configuration
+  - worker/share/wrangler.toml  # L2: deploy configuration of the share worker
+  - docs/script-guardrails.md  # L6: safety rules every session script must pass (unsure: kept for Jordan)
+  - scripts/lint-script.mjs  # L6: the automated safety lint (unsure: kept for Jordan)
+  - tests/fixtures/scripts/  # L6: fixtures that prove the safety lint rejects unsafe scripts (unsure: kept for Jordan)
