@@ -17,14 +17,17 @@ const short = '---\nspeech_minutes: 1\nmax_silence_seconds: 20\n---\n# Title\n\n
 // Fake voice: a quiet 220 Hz tone, 0.5 s per word, and a record of every call.
 const fakeProvider = (level = 3000) => {
   const calls: string[] = [];
+  const contexts: Record<string, unknown>[] = [];
   return {
     calls,
-    async synthesize(t: string) {
+    contexts,
+    async synthesize(t: string, context: Record<string, unknown> = {}) {
       calls.push(t);
+      contexts.push(context);
       const n = Math.round(t.split(' ').length * 0.5 * config.voice.sampleRate);
       const b = Buffer.alloc(n * 2);
       for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(level * Math.sin((2 * Math.PI * 220 * i) / config.voice.sampleRate)), i * 2);
-      return b;
+      return { pcm: b, requestId: `req-${calls.length}` };
     },
   };
 };
@@ -64,6 +67,11 @@ describe('voiceScript', () => {
     const p = fakeProvider();
     const r = await voiceScript({ text: short, provider: p, config, outDir });
     expect(p.calls).toEqual(['Hello there.', 'Second line.', 'End.']);
+    expect(p.contexts).toEqual([
+      { previousText: undefined, nextText: 'Second line.', previousRequestIds: [] },
+      { previousText: 'Hello there.', nextText: 'End.', previousRequestIds: ['req-1'] },
+      { previousText: 'Second line.', nextText: undefined, previousRequestIds: ['req-1', 'req-2'] },
+    ]);
     expect(existsSync(r.audioFile)).toBe(true);
     expect(readFileSync(r.transcriptFile, 'utf8')).toBe(transcript(short));
     const m = measure(r.audioFile);
@@ -95,6 +103,57 @@ describe('httpProvider', () => {
     expect(bodies[0]).toMatchObject({ model_id: voice.model, seed: voice.seed, voice_settings: voice.settings });
     expect({ ...bodies[0], text: '' }).toEqual({ ...bodies[1], text: '' });
     await expect(httpProvider({ ...config.voice, voiceId: '' }, 'k', f).synthesize('a')).rejects.toThrow(/voiceId/);
+  });
+});
+
+describe('httpProvider stitching', () => {
+  const voice = { ...config.voice, voiceId: 'abc' };
+  const recorder = (headers: Record<string, string> = {}) => {
+    const bodies: Record<string, unknown>[] = [];
+    const f = (async (_u: string, init: { body: string }) => { bodies.push(JSON.parse(init.body)); return new Response(new Uint8Array(4), { headers }); }) as unknown as typeof fetch;
+    return { bodies, f };
+  };
+
+  it('sends neighbouring speech as previous_text and next_text, never pause tokens or headings', async () => {
+    const { bodies, f } = recorder({ 'request-id': 'r1' });
+    const script = '# Title\n\nOne. [PAUSE 2 s]\n\nTwo. [SILENCE 3 s]\n\nThree.\n';
+    const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
+    // Stop after the requests: only the request bodies matter here.
+    await voiceScript({ text: script, provider: httpProvider(voice, 'k', f), config: { ...config, audio: { ...config.audio, targetLufs: 0 } }, outDir }).catch(() => {});
+    expect(bodies.length).toBe(3);
+    expect(bodies.map((b) => b.text)).toEqual(['One.', 'Two.', 'Three.']);
+    expect(bodies[0]).not.toHaveProperty('previous_text');
+    expect(bodies[0]).toMatchObject({ next_text: 'Two.' });
+    expect(bodies[0]).not.toHaveProperty('previous_request_ids');
+    expect(bodies[1]).toMatchObject({ previous_text: 'One.', next_text: 'Three.', previous_request_ids: ['r1'] });
+    expect(bodies[2]).toMatchObject({ previous_text: 'Two.', previous_request_ids: ['r1', 'r1'] });
+    expect(bodies[2]).not.toHaveProperty('next_text');
+    for (const b of bodies) {
+      expect(JSON.stringify(b)).not.toMatch(/PAUSE|SILENCE|Title/);
+      expect(b).toMatchObject({ model_id: voice.model, seed: voice.seed, voice_settings: voice.settings });
+    }
+  }, 60000);
+
+  it('drops older request ids when a response has none, so the next request uses text context', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const f = (async (_u: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      return new Response(new Uint8Array(4), { headers: bodies.length === 1 ? { 'request-id': 'r1' } : {} });
+    }) as unknown as typeof fetch;
+    const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
+    await voiceScript({ text: 'One. [PAUSE 1 s]\n\nTwo. [PAUSE 1 s]\n\nThree.\n', provider: httpProvider(voice, 'k', f), config: { ...config, audio: { ...config.audio, targetLufs: 0 } }, outDir }).catch(() => {});
+    expect(bodies[1]).toMatchObject({ previous_request_ids: ['r1'] });
+    expect(bodies[2]).toMatchObject({ previous_text: 'Two.' });
+    expect(bodies[2]).not.toHaveProperty('previous_request_ids');
+  }, 60000);
+
+  it('carries on with text context only when the response has no request-id header', async () => {
+    const { bodies, f } = recorder();
+    const p = httpProvider(voice, 'k', f);
+    const r = await p.synthesize('a', { nextText: 'b' });
+    expect(r.requestId).toBeUndefined();
+    expect(bodies[0]).toMatchObject({ next_text: 'b' });
+    expect(bodies[0]).not.toHaveProperty('previous_request_ids');
   });
 });
 
@@ -140,7 +199,7 @@ describe('main (command line)', () => {
     const urls: string[] = [];
     vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
       urls.push(url);
-      const pcm = await provider.synthesize(JSON.parse(init.body).text);
+      const { pcm } = await provider.synthesize(JSON.parse(init.body).text);
       return { ok: true, arrayBuffer: async () => pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) };
     });
     const root = project('narrator');

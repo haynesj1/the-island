@@ -92,15 +92,26 @@ export function master(inWav, outFile, audio) {
 /** The real voice provider: one fixed model, voice, settings and seed from the config. */
 export function httpProvider(voice, apiKey, fetchImpl = fetch) {
   return {
-    async synthesize(text) {
+    /** Returns {pcm, requestId}. `context` ({previousText, nextText, previousRequestIds}) is only for continuity; it is not spoken. */
+    async synthesize(text, context = {}) {
       if (!voice.voiceId) throw new Error('voice.voiceId is not set in scripts/pipeline.config.json (Jordan chooses the narrator voice)');
       const res = await fetchImpl(`${voice.baseUrl}/v1/text-to-speech/${encodeURIComponent(voice.voiceId)}?output_format=pcm_${voice.sampleRate}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'xi-api-key': apiKey },
-        body: JSON.stringify({ text, model_id: voice.model, seed: voice.seed, voice_settings: voice.settings }),
+        body: JSON.stringify({
+          text,
+          model_id: voice.model,
+          seed: voice.seed,
+          voice_settings: voice.settings,
+          ...(context.previousText ? { previous_text: context.previousText } : {}),
+          ...(context.nextText ? { next_text: context.nextText } : {}),
+          ...(context.previousRequestIds?.length ? { previous_request_ids: context.previousRequestIds } : {}),
+        }),
       });
       if (!res.ok) throw new Error(`voice provider returned ${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
+      // A missing request-id header is fine: the next request then carries text context only.
+      const requestId = res.headers?.get?.('request-id') || undefined;
+      return { pcm: Buffer.from(await res.arrayBuffer()), requestId };
     },
   };
 }
@@ -109,7 +120,19 @@ export function httpProvider(voice, apiKey, fetchImpl = fetch) {
 export async function voiceScript({ text, provider, config, outDir }) {
   const { voice, audio } = config;
   const parts = [];
-  for (const s of segments(text)) parts.push(s.type === 'gap' ? s : { type: 'speech', pcm: await provider.synthesize(s.text, voice) });
+  const segs = segments(text);
+  const speech = segs.filter((s) => s.type === 'speech');
+  const ids = []; // request ids of earlier speech segments, newest last (the API accepts at most 3)
+  let n = 0;
+  for (const s of segs) {
+    if (s.type === 'gap') { parts.push(s); continue; }
+    const context = { previousText: speech[n - 1]?.text, nextText: speech[n + 1]?.text, previousRequestIds: ids.slice(-3) };
+    n++;
+    const r = await provider.synthesize(s.text, context);
+    // A missing id breaks the chain: the API ignores previous_text when ids are sent, so stale ids would hide the real preceding speech.
+    if (r.requestId) ids.push(r.requestId); else ids.length = 0;
+    parts.push({ type: 'speech', pcm: r.pcm });
+  }
   mkdirSync(outDir, { recursive: true });
   const raw = join(outDir, 'raw.wav');
   const audioFile = join(outDir, 'session.mp3');
