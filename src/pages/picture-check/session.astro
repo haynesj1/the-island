@@ -10,5 +10,6 @@ const session = {
 };
 ---
 <Base title={`${session.title} – The Island`}>
+  <meta name="robots" content="noindex" slot="head" />
   <SessionPage {session} />
 </Base>
