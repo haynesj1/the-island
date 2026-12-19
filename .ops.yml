@@ -12,7 +12,6 @@ agent_max_lines: 400
 # Screens are here: the check compares them with their spec and pictures (portfolio-ops decision 0026).
 sensitive_paths:
   - src/pages/index.astro  # screen: the landing screen, what the app is in five seconds
-  - src/components/Player.svelte  # screen: the listening flow, rate, listen, rate again
   - src/layouts/Base.astro  # screen: the frame around every screen
   - content/world-bible.md  # fixes the island's places so every session stays consistent
   - content/places.json  # place data other parts of the app rely on
@@ -25,7 +24,22 @@ pivotal_paths:
   - content/sessions/  # L2: session scripts; publishing an episode is never automatic, Jordan listens first
   - scripts/release-session.mjs  # L2: releases a session to listeners
   - astro.config.mjs  # L2: build and deploy configuration
-  - worker/share/wrangler.toml  # L2: deploy configuration of the share worker
+  - worker/share/  # L2, L4: the share worker, its deploy configuration and what it receives
   - docs/script-guardrails.md  # L6: safety rules every session script must pass (unsure: kept for Jordan)
   - scripts/lint-script.mjs  # L6: the automated safety lint (unsure: kept for Jordan)
   - tests/fixtures/scripts/  # L6: fixtures that prove the safety lint rejects unsafe scripts (unsure: kept for Jordan)
+  - package.json  # L2: build and start commands
+  - src/components/Player.svelte  # L4: the listening flow, which holds the consent gate for sharing
+  - content/signposting.md  # L6: support and signposting text
+  - src/pages/support.astro  # L6: the support page
+  - src/lib/support.ts  # L6: support wording and links
+  - public/manifest.webmanifest  # L6: the installed app's public name and description
+  - scripts/generate-script.mjs  # L5, L1: calls a paid model API with its key
+  - scripts/safety-review.mjs  # L5, L1: calls a paid model API with its key
+  - scripts/voice-script.mjs  # L5, L1: calls the paid voice API with its key
+  - scripts/lib/image-adapter.mjs  # L5, L1: calls a paid image API with its key
+  - scripts/pipeline.config.json  # L5: models and spending of the pipeline
+  - scripts/weekly-spend.mjs  # L5: the weekly spending limit
+  - scripts/stage-session.mjs  # L1: stages a session with the pipeline's keys
+  - scripts/check-launch.mjs  # L2: the check before going live
+  - src/lib/share.ts  # L4: what sharing sends
