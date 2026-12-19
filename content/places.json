@@ -242,8 +242,7 @@
       "wayIn": "The Shepherds' Track, arriving on the wide, level terrace.",
       "wayOut": "The same track, easy to follow, with the village roofs ahead to guide you.",
       "feeling": "Perspective and wonder: the things you worry about are small within something much larger. Awe without feeling insignificant; spaciousness and gentle humility.",
-      "phases": [3, 4],
-      "image": {"src":"/images/places/the-plateau.webp","alt":"The Plateau: The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter.","credit":"AI-generated image"}
+      "phases": [3, 4]
     },
     {
       "id": "thyme-slope", "name": "The Thyme Slope", "region": "high-plateau",
@@ -260,5 +259,6 @@
       "phases": [1, 2],
       "image": {"src":"/images/places/thyme-slope.webp","alt":"The Thyme Slope: A broad, gentle slope near the plateau, covered in low, flowering wild thyme and grey sage.","credit":"AI-generated image"}
     }
-  ]
+  ],
+  "imagesPending": ["the-plateau"]
 }

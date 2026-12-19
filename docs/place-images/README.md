@@ -2,6 +2,8 @@
 
 One picture for each of the 16 places, made once with the fixed settings in `scripts/pipeline.config.json`. Every picture is ai-generated image. Merging this pull request approves them; nothing is published before that.
 
+**Left without a picture:** The Plateau. Jordan had it taken out on 19 Dec: the picture showed a starry night with lit windows, but this place is soft late-afternoon light, and session pictures use the place picture as their reference. One more run of the workflow in `places` mode makes only this one.
+
 | Place | Picture |
 | --- | --- |
 | The Cove | ![The Cove: A view where you stand with your feet just inside the water of a gently sheltered bay.](../../public/images/places/the-cove.webp) |
@@ -18,7 +20,7 @@ One picture for each of the 16 places, made once with the fixed settings in `scr
 | The Bakery Step | ![The Bakery Step: A wide, whitewashed step outside the village bakery, where the wood-fired oven has been lit since before dawn.](../../public/images/places/bakery-step.webp) |
 | The Shepherds' Track | ![The Shepherds' Track: Beyond the last houses, an old track climbs gently into the hills.](../../public/images/places/shepherds-track.webp) |
 | The Threshing Floor | ![The Threshing Floor: On a broad, level shoulder of the hills sits an old threshing floor: a wide circle of flat stones ringed by a low kerb, unused now and warmed by the sun.](../../public/images/places/threshing-floor.webp) |
-| The Plateau | ![The Plateau: The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter.](../../public/images/places/the-plateau.webp) |
+| The Plateau | No picture: taken out on 19 Dec (it showed a starry night; this place is late-afternoon light) |
 | The Thyme Slope | ![The Thyme Slope: A broad, gentle slope near the plateau, covered in low, flowering wild thyme and grey sage.](../../public/images/places/thyme-slope.webp) |
 
 Cost of this run: US$0.57 (limit US$4).
