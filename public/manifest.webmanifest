@@ -1,7 +1,7 @@
 {
   "name": "The Island",
   "short_name": "The Island",
-  "description": "Short guided escapes to a calm island. Relaxation practice, not therapy.",
+  "description": "Short guided escapes to a calm island. Relaxation practice, not therapy. Not for use while driving or doing anything that needs your full attention.",
   "lang": "en-GB",
   "start_url": "/",
   "scope": "/",

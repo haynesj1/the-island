@@ -23,7 +23,7 @@ It is relaxation practice, informed by the evidence on guided imagery. It is **n
 
 ## Principles
 
-1. **Safety before atmosphere.** Every script passes [`docs/script-guardrails.md`](script-guardrails.md): invitational language, permission to stop at the start and midway, no deep water, storms, caves, darkness, cliffs or "no way off". When in doubt, gentler.
+1. **Safety before atmosphere.** Every script passes [`docs/script-guardrails.md`](script-guardrails.md): invitational language, a light opening that offers the time as the listener's own, no deep water, storms, caves, darkness, cliffs or "no way off". When in doubt, gentler.
 2. **No claims.** "Evidence-informed relaxation", never "treats", "reduces anxiety", "therapy" or a named condition. This applies to the app, episode notes, images and social copy.
 3. **A person listens before anything is published.** Generation is automated; publishing is never automatic. Jordan approves each script before voicing and each finished episode before release.
 4. **One consistent world.** A world bible fixes each place's sights, sounds and textures, so returning to a place feels like coming back, not a new random scene. Same voice, same settings, every session.

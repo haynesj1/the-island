@@ -16,10 +16,11 @@ Every session script must pass these rules before it is voiced, and again before
 
 ## Structure (every session)
 1. Opening choice: eyes open or closed, and an anchor.
-2. Permission to pause, open the eyes or stop, at the start **and** midway.
+2. The opening offers the time lightly, as the listener's own; no instructions to stop or pause, and no midway reminder.
 3. Arrival → deepening → journey → integration → gradual return.
 4. Closing grounding: feet or seat, three sounds in the room, fingers and toes, open the eyes in your own time.
-5. A "not while driving" notice.
+
+The "not while driving" notice is not part of the scripts: it lives in the app's description.
 
 ## Pacing
 - Word budget = speech minutes × 105.

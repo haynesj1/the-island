@@ -107,7 +107,7 @@ async function generateWith({ session, place, island, recent, provider, config, 
   const brief = `Session ${session.id}, day ${session.day}. Theme: ${session.theme}\n${worldContext(place, island)}` +
     `Speech length: ${session.speechMinutes} minutes, about ${session.wordBudget} words (stay within 10%). Longest silence: ${session.maxSilenceSeconds} s.`;
   const rules = 'You write guided relaxation scripts. Second person, present tense, UK spelling, invitational wording. Pauses only as [PAUSE n s] or [SILENCE n s]. ' +
-    'Never claim to treat or cure anything. Follow docs/script-guardrails.md: opening choice of eyes open or closed and an anchor, permission to stop at the start and midway, gradual return, grounding, a not-while-driving notice. ' +
+    'Never claim to treat or cure anything. Follow docs/script-guardrails.md: opening choice of eyes open or closed and an anchor, offering the time lightly as the listener\'s own (no instructions to stop or pause, no midway reminder, no driving notice), gradual return, grounding. ' +
     'No deep water, storms, caves, darkness or cliffs. Output the spoken script body only, in Markdown, with no front matter.';
 
   const outline = await call('outline', rules, `Outline the session in short bullet points.\n${brief}`);
@@ -144,7 +144,9 @@ export function anthropicProvider(config, env = process.env) {
       });
       if (!res.ok) throw new Error(`model request failed: ${res.status}`);
       const j = await res.json();
-      return { text: j.content.map((c) => c.text ?? '').join(''), inputTokens: j.usage.input_tokens, outputTokens: j.usage.output_tokens };
+      // Only text blocks carry the reply; thinking blocks (on by default for this model) count toward max_tokens.
+      const text = j.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
+      return { text, stopReason: j.stop_reason, inputTokens: j.usage.input_tokens, outputTokens: j.usage.output_tokens };
     },
   };
 }
