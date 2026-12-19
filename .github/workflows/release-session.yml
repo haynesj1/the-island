@@ -1,0 +1,58 @@
+name: release-session
+
+# Jordan's merge of `released: true` on a session script is that session's release (docs/vision.md, decision 7).
+# Copies the staged audio, picture and transcript to the public prefix on R2. Nothing else publishes.
+# Needs the repo secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (private staging)
+# and R2_PUBLIC_BUCKET (a separate bucket, the only one served publicly), added by Jordan.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'content/sessions/*/script.md'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Curriculum day to release (its script must already say released: true)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One group per commit: a shared group would cancel a pending run when a newer one queues, and that run's session
+# (found from its own github.event.before) would never be copied. Copies are idempotent, so overlapping runs are safe.
+concurrency:
+  group: release-session-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A manual run on a branch could publish unmerged content: only main, which holds what Jordan has merged.
+    if: github.ref == 'refs/heads/main'
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PUBLIC_BUCKET: ${{ secrets.R2_PUBLIC_BUCKET }}
+      INPUT_DAY: ${{ inputs.day }}
+      PUSH_BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Release the session(s)
+        run: |
+          if [ -n "$INPUT_DAY" ]; then
+            case "$INPUT_DAY" in (*[!0-9]*) echo "day must be a number" >&2; exit 1;; esac
+            node scripts/release-session.mjs --day "$((10#$INPUT_DAY))"
+          else
+            node scripts/release-session.mjs --from "$PUSH_BEFORE"
+          fi
