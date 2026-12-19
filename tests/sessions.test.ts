@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReleased, localDateString, offlineUrls, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { isReleased, isSameOriginPath, localDateString, offlineUrls, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
 import curriculum from '../content/curriculum.json';
 import { placePictures } from '../src/lib/place-pictures';
 
@@ -61,6 +61,18 @@ describe('pictures on screens', () => {
     expect(sessionPicture({ image: '/images/sessions/001.webp', image_alt: 'A pale shoreline' })).toEqual({ src: '/images/sessions/001.webp', alt: 'A pale shoreline' });
     expect(sessionPicture({ image: '/x.webp' })).toBeUndefined();
     expect(sessionPicture({})).toBeUndefined();
+  });
+  it('accepts only a path on the app\'s own address, so a picture works offline once seen', () => {
+    expect(isSameOriginPath('/images/sessions/001.webp')).toBe(true);
+    expect(isSameOriginPath('/media/sessions/001.webp')).toBe(true);
+    expect(isSameOriginPath('https://media.example/001.webp')).toBe(false);
+    expect(isSameOriginPath('//media.example/001.webp')).toBe(false);
+    expect(isSameOriginPath('/\\media.example/001.webp')).toBe(false);
+    expect(isSameOriginPath('images/001.webp')).toBe(false);
+  });
+  it('fails the build for a session or place picture on another address, such as R2', () => {
+    expect(() => sessionPicture({ image: 'https://media.example/001.webp', image_alt: 'A pale shoreline' })).toThrow(/own address/);
+    expect(() => placePictures([{ id: 'a', image: { src: '//media.example/a.webp', alt: 'A' } }])).toThrow(/place a/);
   });
   const places = { 'the-cove': { src: '/images/places/the-cove.webp', alt: 'The cove at sunset' } };
   it("shows the picture of today's session's place", () => {

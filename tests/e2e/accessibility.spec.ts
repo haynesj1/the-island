@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Every page, at both viewports (the two Playwright projects): no automated accessibility violations.
-const PAGES = ['/', '/map/', '/support/', '/player-check/', '/sessions/placeholder/'];
+const PAGES = ['/', '/map/', '/support/', '/player-check/', '/picture-check/', '/picture-check/session/', '/sessions/placeholder/'];
 
 for (const path of PAGES) {
   test(`axe finds no violations on ${path}`, async ({ page }) => {

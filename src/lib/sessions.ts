@@ -85,11 +85,36 @@ export function todaysSession(sessions: SessionInfo[], day: number): SessionInfo
   return arrived[arrived.length - 1] ?? sorted[0];
 }
 
-/** The session's own picture from its front matter; none unless both the file and its alt text are given. */
+const OWN_ORIGIN = 'https://own-origin.invalid';
+
+/**
+ * True for a path on the app's own address ("/images/x.webp"); false for another origin ("https://…", "//…", "/\…")
+ * or a relative path. The service worker caches and saves only same-origin files, so a picture must be one of these
+ * to work offline once seen. Media on R2 reaches the app through a same-origin route, never a cross-origin address.
+ */
+export function isSameOriginPath(src: string): boolean {
+  if (!src.startsWith('/')) return false;
+  try {
+    return new URL(src, OWN_ORIGIN).origin === OWN_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/** Fails the build for a picture on another address: it would show online but not offline. */
+export function assertSameOriginPicture(src: string, owner: string): void {
+  if (!isSameOriginPath(src)) {
+    throw new Error(`${owner}: picture "${src}" must be a path on the app's own address (starting with /), so it works offline once seen. Serve R2 media through a same-origin route.`);
+  }
+}
+
+/** The session's own picture from its front matter; none unless both the file and its alt text are given. The file must be a same-origin path. */
 export function sessionPicture(meta: Record<string, string>): PictureData | undefined {
   const src = meta.image?.trim();
   const alt = meta.image_alt?.trim();
-  return src && alt ? { src, alt } : undefined;
+  if (!src || !alt) return undefined;
+  assertSameOriginPicture(src, 'image in a session script');
+  return { src, alt };
 }
 
 /** The picture of the place today's session visits, or none if the session names no place or that place has no picture yet. */
@@ -102,8 +127,8 @@ export function placeForDay(curriculum: { sessions: { day: number; place: string
   return curriculum.sessions.find((s) => s.day === day)?.place || undefined;
 }
 
-/** Files "Save for offline" stores for a session: its page, its audio and, when the picture is a same-origin path, the picture. The worker keeps only same-origin paths, so a picture on another origin is left out. */
+/** Files "Save for offline" stores for a session: its page, its audio and its picture. The worker keeps only same-origin paths, so a picture on another origin (which `sessionPicture` already refuses) is left out. */
 export function offlineUrls(pagePath: string, session: { audio: string; image?: PictureData }): string[] {
   const src = session.image?.src;
-  return [pagePath, session.audio, ...(src && src.startsWith('/') && !src.startsWith('//') ? [src] : [])];
+  return [pagePath, session.audio, ...(src && isSameOriginPath(src) ? [src] : [])];
 }
