@@ -13,7 +13,7 @@
     "outline": 1000,
     "draft": 4000,
     "critic": 800,
-    "safety": 1500,
+    "safety": 16000,
     "revise": 4000
   },
   "pricing": {

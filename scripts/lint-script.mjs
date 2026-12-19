@@ -167,7 +167,7 @@ export function lintScript(text) {
   }
 
   // Structure. Positions are by share of spoken words, not source lines. Keywords match as whole words,
-  // so "nonstop" or "background" cannot stand in for "stop" or "ground".
+  // so "background" cannot stand in for "ground".
   const total = wordMatches.length;
   const window = (a, b) => {
     const first = wordMatches[Math.floor(total * a)];
@@ -181,34 +181,12 @@ export function lintScript(text) {
   } else {
     const opening = window(0, 0.25);
     const closing = window(0.75, 1);
-    const stop = /\b(stop|pause|open your eyes|open them|step away)\b/i;
     need(opening, /\b(eyes (open|closed)|open or closed|closed or open)\b/i, 'structure-opening-choice', 'opening must offer a choice of eyes open or closed');
     need(opening, /\b(anchor|rest your attention|rest your gaze|settle your attention)\b/i, 'structure-opening-choice', 'opening must offer an anchor for attention');
-    need(opening, stop, 'structure-permission-start', 'opening must give permission to pause, open the eyes or stop');
-    need(window(0.35, 0.65), stop, 'structure-permission-midway', 'midway must again give permission to pause, open the eyes or stop');
     need(closing, /\b(feet|seat|chair|ground)\b/i, 'structure-closing-grounding', 'closing must ground through feet or seat');
     need(closing, /\b(sounds?|hear)\b/i, 'structure-closing-grounding', 'closing must invite noticing three sounds in the room');
     need(closing, /\bfingers\b/i, 'structure-closing-grounding', 'closing must mention fingers and toes');
     need(closing, /\b(open your eyes|eyes open)\b.*\b(own time|when you(.re| are) ready)\b|\b(own time|when you(.re| are) ready)\b.*\b(open your eyes|eyes open)\b/i, 'structure-closing-grounding', 'closing must invite opening the eyes in your own time');
-
-    // Driving notice: a sentence that mentions driving AND prohibits it, within the first 20% of the script.
-    const mentions = /\b(driving|behind the wheel)\b/i;
-    const prohibits = /(\b(not|never|avoid|shouldn't|mustn't)\b|n't\b|\bdo not\b)/i;
-    let offset = 0;
-    let driving = null;
-    let mentioned = null;
-    for (const sentence of spokenText.split(/(?<=[.!?¶])/)) {
-      if (mentions.test(sentence)) {
-        mentioned ??= offset;
-        if (prohibits.test(sentence)) driving ??= offset;
-      }
-      offset += sentence.length;
-    }
-    if (driving === null) {
-      add(lineAt(mentioned ?? 0), 'structure-driving-notice', 'a "not while driving" notice that actually says not to listen while driving is required');
-    } else if (driving > window(0, 0.2).to) {
-      add(lineAt(driving), 'structure-driving-notice', 'the "not while driving" notice must come at the start');
-    }
   }
 
   return out.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));

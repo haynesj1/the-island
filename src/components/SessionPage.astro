@@ -10,7 +10,7 @@ const { session } = Astro.props;
 const pagePath = `/sessions/${session.slug}/`;
 ---
   <main>
-    <p><a href="/">← Today's session</a></p>
+    <p><a href="/">← Today's session</a> · <a href="/map/">Island map</a></p>
     <h1>{session.title}</h1>
     {session.image && <Picture src={session.image.src} alt={session.image.alt} />}
     <Player client:load src={session.audio} title={session.title} />

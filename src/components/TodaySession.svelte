@@ -39,12 +39,15 @@
   {:else}
     <p>Sessions are on their way.</p>
   {/if}
+  <p class="more"><a href="/map/">See the island map</a></p>
 </section>
 
 <style>
   .today { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; }
   h2 { margin: 0 0 0.5rem; font-size: 1.125rem; }
   .name { margin: 0 0 1rem; }
+  .more { margin: 1rem 0 0; }
+  .more a { display: inline-block; min-height: 44px; line-height: 44px; }
   .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); text-decoration: none; }
   .picture { position: relative; margin: 0 0 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; overflow: hidden; }
   .picture img { display: block; width: 100%; height: 100%; object-fit: cover; animation: picture-fade 900ms ease-out both; }
