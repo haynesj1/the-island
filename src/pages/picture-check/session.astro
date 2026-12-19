@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import SessionPage from '../../components/SessionPage.astro';
+import { sessionPicture } from '../../lib/sessions';
+// The real session page, fed a fixture session that has a picture (no real session has one yet).
+const session = {
+  slug: 'fixture', day: 1, title: 'Fixture session', audio: '/fixture-silence.wav',
+  image: sessionPicture({ image: '/fixture-picture.svg', image_alt: "A session's own fixture picture" }),
+  transcript: ['A fixture paragraph.'],
+};
+---
+<Base title={`${session.title} – The Island`}>
+  <meta name="robots" content="noindex" slot="head" />
+  <SessionPage {session} />
+</Base>

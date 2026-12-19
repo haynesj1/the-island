@@ -2,14 +2,16 @@
 import Base from '../layouts/Base.astro';
 import TodaySession from '../components/TodaySession.svelte';
 import { listSessions } from '../lib/session-list';
+import { placePictures } from '../lib/place-pictures';
 import { APP_DESCRIPTION, SITE_NAME, TAGLINE } from '../lib/site';
-const sessions = listSessions().map(({ slug, day, title, audio, minutes }) => ({ slug, day, title, audio, minutes }));
+const sessions = listSessions().map(({ slug, day, title, audio, minutes, place }) => ({ slug, day, title, audio, minutes, place }));
+const places = placePictures();
 ---
 <Base title={`${SITE_NAME} – guided relaxation`} description={APP_DESCRIPTION}>
   <main>
     <h1>{SITE_NAME}</h1>
     <p class="tagline">{TAGLINE}</p>
-    <TodaySession client:load {sessions} />
+    <TodaySession client:load {sessions} {places} />
   </main>
 </Base>
 <style>

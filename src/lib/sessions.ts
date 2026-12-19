@@ -7,7 +7,14 @@ export interface SessionInfo {
   title: string;
   audio: string;
   minutes?: number;
+  /** Id of the place the session visits (from `content/curriculum.json` by day; `place:` in its front matter overrides it), used to choose the home page picture. */
+  place?: string;
+  /** The session's own picture, from `image:` and `image_alt:` in its front matter. Absent until Jordan approves one. */
+  image?: PictureData;
 }
+
+/** A picture and its alt text. The "AI-generated" credit is added by the picture component. */
+export interface PictureData { src: string; alt: string }
 
 export interface ParsedScript {
   meta: Record<string, string>;
@@ -76,4 +83,52 @@ export function todaysSession(sessions: SessionInfo[], day: number): SessionInfo
   const sorted = [...sessions].sort((a, b) => a.day - b.day);
   const arrived = sorted.filter((s) => s.day <= day);
   return arrived[arrived.length - 1] ?? sorted[0];
+}
+
+const OWN_ORIGIN = 'https://own-origin.invalid';
+
+/**
+ * True for a path on the app's own address ("/images/x.webp"); false for another origin ("https://…", "//…", "/\…")
+ * or a relative path. The service worker caches and saves only same-origin files, so a picture must be one of these
+ * to work offline once seen. Media on R2 reaches the app through a same-origin route, never a cross-origin address.
+ */
+export function isSameOriginPath(src: string): boolean {
+  if (!src.startsWith('/')) return false;
+  try {
+    return new URL(src, OWN_ORIGIN).origin === OWN_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/** Fails the build for a picture on another address: it would show online but not offline. */
+export function assertSameOriginPicture(src: string, owner: string): void {
+  if (!isSameOriginPath(src)) {
+    throw new Error(`${owner}: picture "${src}" must be a path on the app's own address (starting with /), so it works offline once seen. Serve R2 media through a same-origin route.`);
+  }
+}
+
+/** The session's own picture from its front matter; none unless both the file and its alt text are given. The file must be a same-origin path. */
+export function sessionPicture(meta: Record<string, string>): PictureData | undefined {
+  const src = meta.image?.trim();
+  const alt = meta.image_alt?.trim();
+  if (!src || !alt) return undefined;
+  assertSameOriginPicture(src, 'image in a session script');
+  return { src, alt };
+}
+
+/** The picture of the place today's session visits, or none if the session names no place or that place has no picture yet. */
+export function placePicture(session: SessionInfo | undefined, places: Record<string, PictureData>): PictureData | undefined {
+  return session?.place ? places[session.place] : undefined;
+}
+
+/** The place a programme day visits, from `sessions[].place` in content/curriculum.json; none for a day the map does not list. */
+export function placeForDay(curriculum: { sessions: { day: number; place: string }[] }, day: number): string | undefined {
+  return curriculum.sessions.find((s) => s.day === day)?.place || undefined;
+}
+
+/** Files "Save for offline" stores for a session: its page, its audio and its picture. The worker keeps only same-origin paths, so a picture on another origin (which `sessionPicture` already refuses) is left out. */
+export function offlineUrls(pagePath: string, session: { audio: string; image?: PictureData }): string[] {
+  const src = session.image?.src;
+  return [pagePath, session.audio, ...(src && isSameOriginPath(src) ? [src] : [])];
 }

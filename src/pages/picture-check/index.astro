@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import TodaySession from '../../components/TodaySession.svelte';
+import { placeForDay } from '../../lib/sessions';
+import curriculum from '../../../content/curriculum.json';
+const sessions = [{ slug: 'fixture', day: 1, title: 'Fixture session', audio: '/fixture-silence.wav', place: placeForDay(curriculum, 1) }];
+const places = { [placeForDay(curriculum, 1) as string]: { src: '/fixture-picture.svg', alt: 'A pale fixture shoreline' } };
+---
+<Base title="Picture check">
+  <meta name="robots" content="noindex" slot="head" />
+  <main>
+    <h1>Picture check</h1>
+    <p>A test page for the picture on the home page, using a fixture drawing; the place comes from the real curriculum for day 1. Not part of the programme.</p>
+    <TodaySession client:load {sessions} {places} />
+  </main>
+</Base>
+<style>
+  main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+</style>
