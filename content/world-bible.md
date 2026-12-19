@@ -248,14 +248,14 @@ On a broad, level shoulder of the hills sits an old threshing floor: a wide circ
 - **Feeling:** Simplicity and continuity with the past: a quiet place where generations worked, now at rest.
 - **Suits phases:** 2, 3, 4
 
-### The High Plateau
+### The Plateau
 
 The track ends on a broad natural terrace in the island's interior, wide and level, with an old low stone wall and a simple, weathered shepherd's shelter. The ground is flat in every direction, with grass and thyme between pale stones. From here you can see the cove in the distance as a small turquoise shape held by the land, the village and harbour in another direction, and beyond both a vast, calm sea. In the soft late-afternoon light, the stone holds the day's warmth while the air stays gently cool, and a wide, open sky rests over everything.
 
 - **Sights:** the cove in the distance, small and turquoise; the village and harbour in another direction, its roofs warm in the sun; a vast, calm sea in the soft light; a wide, open sky with a few slow clouds; a low stone wall and a weathered shepherd's shelter
 - **Sounds:** a cool, steady breeze; cicadas in the dry grass; a goat bell far off
 - **Textures:** stone still warm from the day; a cool breeze on the face and arms; dry grass underfoot
-- **Smells:** warm thyme; warm stone; a faint trace of salt carried up from the sea
+- **Smells:** warm thyme; warm stone; a faint trace of salt on the breeze from the sea
 - **Time of day:** late afternoon
 - **Light:** Soft, golden late-afternoon light across the open grass, with a wide, clear sky above.
 - **Way in:** The Shepherds' Track, arriving on the wide, level terrace.

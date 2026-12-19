@@ -30,5 +30,5 @@ Phase 1 is planned in full; later phases are outlines to refine once earlier ses
 | s11 | 71 | 3 | whitewashed-lanes | Wander the whitewashed lanes of the village. | 12 min | 11 min | 1155 | 25 s |
 | s12 | 78 | 3 | harbour-taverna | Sit with the village at the harbour taverna. | 14 min | 13 min | 1365 | 25 s |
 | s13 | 85 | 3 | threshing-floor | Rest on the old threshing floor in the open air. | 16 min | 15 min | 1575 | 30 s |
-| s14 | 92 | 4 | the-high-plateau | Take in the island from the wide, open plateau. | 16 min | 15 min | 1575 | 35 s |
+| s14 | 92 | 4 | the-plateau | Take in the island from the wide, open plateau. | 16 min | 15 min | 1575 | 35 s |
 | s15 | 99 | 4 | the-cove | Come home to the cove at sunset. | 18 min | 17 min | 1785 | 40 s |
