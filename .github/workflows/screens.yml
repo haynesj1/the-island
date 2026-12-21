@@ -1,0 +1,62 @@
+name: screens
+
+# Portfolio-ops decision 0027, build 4 (issue #135): the vision's core journey (docs/journeys/) followed on
+# localhost and photographed at 375 and 1280 px. Started by hand, or by the portfolio-ops dispatcher on a
+# pull request's branch, never on a schedule or a push. It reads the branch and writes nothing to GitHub:
+# its only output is one artifact with the pictures and the Playwright results file, kept 14 days.
+#
+# With SCREENS=1, playwright.config.ts builds the site and serves dist/ with `astro preview` on 127.0.0.1
+# only, and tests/e2e/journey-pictures.spec.ts blocks every request to any other host. It uses the fixture
+# pages, the fixture picture and silent audio the other tests use: no session audio, release or storage
+# bucket is touched, and no secret is needed. Chrome comes with the ubuntu-24.04 image (PW_CHROMIUM), so no
+# browser is downloaded. The repo is public, so the run costs no minutes. ci.yml still runs the full suite.
+# tests/e2e/screens-workflow.spec.ts checks this file's shape.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Head commit being checked; used only in the artifact's name"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    name: screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install
+        run: npm ci
+
+      - name: The core journey at 375 and 1280 px (installed Chrome, 127.0.0.1 only)
+        env:
+          SCREENS: '1'
+          PW_CHROMIUM: /usr/bin/google-chrome
+        run: npx playwright test tests/e2e/journey-pictures.spec.ts
+
+      - name: Upload the pictures and the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.sha != '' && format('screens-{0}', inputs.sha) || 'screens' }}
+          path: |
+            test-results/screens/
+            test-results/screens-results.json
+          retention-days: 14
