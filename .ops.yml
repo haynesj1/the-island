@@ -18,16 +18,12 @@ sensitive_paths:
   - public/sw.js  # service worker; a bad change can break offline use or serve stale pages
   - src/lib/shell.ts  # offline cache name and precache list used by the service worker
   - scripts/precache-assets.mjs  # post-build step that rewrites the service worker
-# The short list (portfolio-ops decision 0026): paths that carry an item of the fixed list. Always human-approved.
-pivotal_paths:
   - src/lib/site.ts  # L6: the tagline and public wording, which carry the no-claims rule
-  - content/sessions/  # L2: session scripts; publishing an episode is never automatic, Jordan listens first
-  - scripts/release-session.mjs  # L2: releases a session to listeners
   - astro.config.mjs  # L2: build and deploy configuration
   - worker/share/  # L2, L4: the share worker, its deploy configuration and what it receives
-  - docs/script-guardrails.md  # L6: safety rules every session script must pass (unsure: kept for Jordan)
-  - scripts/lint-script.mjs  # L6: the automated safety lint (unsure: kept for Jordan)
-  - tests/fixtures/scripts/  # L6: fixtures that prove the safety lint rejects unsafe scripts (unsure: kept for Jordan)
+  - docs/script-guardrails.md  # L6: safety rules every session script must pass
+  - scripts/lint-script.mjs  # L6: the automated safety lint
+  - tests/fixtures/scripts/  # L6: fixtures that prove the safety lint rejects unsafe scripts
   - package.json  # L2: build and start commands
   - src/components/Player.svelte  # L4: the listening flow, which holds the consent gate for sharing
   - content/signposting.md  # L6: support and signposting text
@@ -40,6 +36,10 @@ pivotal_paths:
   - scripts/lib/image-adapter.mjs  # L5, L1: calls a paid image API with its key
   - scripts/pipeline.config.json  # L5: models and spending of the pipeline
   - scripts/weekly-spend.mjs  # L5: the weekly spending limit
-  - scripts/stage-session.mjs  # L1: stages a session with the pipeline's keys
   - scripts/check-launch.mjs  # L2: the check before going live
   - src/lib/share.ts  # L4: what sharing sends
+# The short list (portfolio-ops decision 0026): paths that carry an item of the fixed list. Always human-approved.
+pivotal_paths:
+  - content/sessions/  # L2: session scripts; publishing an episode is never automatic, Jordan listens first (unsure: kept for Jordan)
+  - scripts/release-session.mjs  # L2: releases a session to listeners (unsure: kept for Jordan)
+  - scripts/stage-session.mjs  # L1: stages a session with the pipeline's keys (unsure: kept for Jordan)
