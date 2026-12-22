@@ -1,6 +1,6 @@
 # A quiet sound bed for each place
 
-Status: draft, waiting for Jordan's answers (see "Questions for Jordan")
+Status: approved (Jordan's answers of 21 December 2026 are recorded in "Decided answers"; his merge of this pull request is the approval)
 **Vision:** principle 4 (one consistent world: "a world bible fixes each place's sights, sounds and textures"); principle 5 (calm technology).
 **Decision (Jordan, 13 December 2026, #108):** "a quiet sound bed. I think it would be great if we could get relevant sounds to the area in which the person is meant to be. We've got to be careful about where and how intense that sound is. We don't want it to be overwhelming by any means. We need the audio to still be completely clear."
 **Guardrails it must meet:** `docs/script-guardrails.md` (no sudden noises; final mix at −16 LUFS / −1 dBTP; same voice settings every session).
@@ -13,16 +13,16 @@ The voice is always the loudest thing. If a listener can notice the bed more tha
 
 ## 1. Level
 
-All figures are relative to the narrator's speech loudness (LU, measured with ITU-R BS.1770 gating on the voice track alone). Starting values, to be set by Jordan's listen of the cove (section 7):
+All figures are relative to the narrator's speech loudness (LU, measured with ITU-R BS.1770 gating on the voice track alone). Starting values, adjusted after Jordan's listen of the cove (section 7):
 
 | Moment | Bed level | Why |
 |---|---|---|
 | While the narrator speaks | **−26 LU** below the voice | Far enough down to sit behind the words, near enough to be felt as a place. |
-| In a `[PAUSE]` or `[SILENCE]` | **−22 LU** below the voice (+4 dB) | Keeps silences alive without becoming the foreground. |
+| In a `[PAUSE]` or `[SILENCE]` | **−22 LU** below the voice (+4 dB) | Keeps silences alive without becoming the foreground. A pipeline setting (`steadyLevel`, section 6) uses one steady level instead. |
 | Fade in at the start | from silence to the speech level over 8 s | No sudden start. |
 | Fade out at the close | from the current level to silence over 12 s, starting when the last words end | No sudden stop. |
 
-- Changes between the speech level and the silence level are gradual: 2 s to rise as speech ends, 1.5 s to fall as speech begins. Nothing pumps.
+- Changes between the speech level and the silence level are gradual, with gentle fades of about 1 to 2 seconds: 2 s to rise as speech ends, 1.5 s to fall as speech begins. The level never jumps at a pause. Nothing pumps.
 - The final mix stays at **−16 LUFS ±1 LU and −1 dBTP**, as now. The bed is about 26 dB under the voice, so adding it moves the voice's loudness by well under 0.1 dB, and the existing loudness check (`checkLoudness`) is unchanged and still has to pass.
 - No one sound in the bed may be more than 3 dB above the bed's own average level for more than a moment (no wave "crash", no insect burst). Sources are chosen and filtered to meet this (section 3).
 
@@ -65,7 +65,7 @@ Notes: bees and harbour creaks are the two layers most likely to draw attention;
 
 ## 5. Sources and licence
 
-- **Allowed:** recordings that permit commercial use and use inside a mix: CC0 / public domain, and, if Jordan agrees (question 3), CC BY with the required credit. **Not allowed:** anything marked non-commercial (CC BY-NC), no-derivatives (CC BY-ND), "personal use" or "research only" licences (including the BBC sound-effects archive licence), and recordings with unclear terms.
+- **Allowed:** recordings that permit commercial use and use inside a mix: CC0 / public domain, and CC BY with the required credit (decided by Jordan, question 3). **Not allowed:** anything marked non-commercial (CC BY-NC), no-derivatives (CC BY-ND), "personal use" or "research only" licences (including the BBC sound-effects archive licence), and recordings with unclear terms.
 - **Cost:** no ElevenLabs or other paid generation is used for the bed. Mixing is done locally with ffmpeg, which is already used for mastering. Sessions 1 to 4 keep this month's voice credits.
 - **Record for every file:** title, author, source address, licence name and address, the date it was checked, the credit text if one is required, and the place layers it serves. Kept in `content/sound-bed/sources.json`, next to the files.
 - **Where files live:** short loop sources (a few MB each as 44.1 kHz stereo, or smaller as mono) go in `content/sound-bed/` in the repo if each is under 5 MB (an engineering choice for the build issue), otherwise in the staging bucket with their address in `sources.json`. No file over 50 MB goes in the repo.
@@ -76,7 +76,7 @@ Notes: bees and harbour creaks are the two layers most likely to draw attention;
 
 - **Where:** `scripts/voice-script.mjs`, in `voiceScript()`, after `assemble(parts, …)` writes the raw voice and before `master()`. A new `scripts/lib/sound-bed.mjs` builds the bed track from the session's place and the same segment timeline, mixes it under the voice with ffmpeg, and returns the mix for mastering. The voice settings, seed and request chain are not touched.
 - **Which place:** the session's place id, from the same place the picture stage already reads for the session.
-- **Config:** a `soundBed` block in `scripts/pipeline.config.json`: `enabled`, `speechDb` (−26), `silenceDb` (−22), `fadeInS` (8), `fadeOutS` (12), `riseS` (2), `fallS` (1.5), `highpassHz` (80), `consonantDipDb` (−6), `cicadaLowpassHz` (6000), `minSpeechToBedLu` (22), and a `places` map from place id to its layers (file, loop length in seconds, relative gain).
+- **Config:** a `soundBed` block in `scripts/pipeline.config.json`: `enabled`, `speechDb` (−26), `silenceDb` (−22), `fadeInS` (8), `fadeOutS` (12), `riseS` (2), `fallS` (1.5), `steadyLevel` (false; when true the bed holds the speech level throughout and `silenceDb` is not used), `highpassHz` (80), `consonantDipDb` (−6), `cicadaLowpassHz` (6000), `minSpeechToBedLu` (22), and a `places` map from place id to its layers (file, loop length in seconds, relative gain).
 - **Outputs for Jordan's listen:** besides the published `session.mp3`, the build writes `session-no-bed.mp3` and `bed-only.mp3` to the build folder (not published, not committed) so he can compare with and without.
 - **Tests:** fakes only, no network and no voice credits. A synthetic voice track and synthetic bed layers prove: the bed level in speech and in silence matches the config within 0.5 dB; fades start and end at silence; the speech-to-bed check fails when the bed is too loud; the final loudness stays within the existing tolerance; a place with no bed configured produces the same audio as today.
 - **Off switch:** `soundBed.enabled: false` gives exactly today's output.
@@ -89,14 +89,14 @@ Notes: bees and harbour creaks are the two layers most likely to draw attention;
 
 ## What this spec does not cover
 
-Building it (issues follow once this is approved), music, a listener control to turn the bed off (question 2), and re-mixing sessions that were approved before the bed existed (question 5).
+Building it (issues follow once this is approved), music, a listener control to turn the bed off (decided answer 2: the bed is mixed in and the player is unchanged), and re-mixing sessions that were approved before the bed existed. Those are left as they are for now and may be remixed later (decided answer 5).
 
-## Questions for Jordan
+## Decided answers
 
-1. **Starting level while the narrator speaks?** a) −26 LU below the voice; b) −30 LU (barely there); c) −22 LU (more present). *Recommendation: a, then adjust after your listen of the cove.*
-2. **Can the listener turn the bed off?** a) No: it is mixed into the audio, nothing new in the player; b) yes: the bed is a second track with its own on/off in the player, which changes the listening screen and needs its own spec. *Recommendation: a for now, because it is the smallest change and leaves the player alone; revisit if anyone says they find it distracting.*
-3. **Credit-required recordings (CC BY)?** a) Allowed, with credit on the session page and the about page; b) CC0 / public domain only, so no credits to show. *Recommendation: b to start; allow a only for a place where nothing suitable exists.*
-4. **Silences a little richer than speech?** a) Yes, +4 dB in pauses and silences; b) No, one steady level throughout; c) +6 dB. *Recommendation: a.*
-5. **Sessions already voiced before the bed exists?** a) Leave them as they are; only new sessions get a bed; b) re-mix them with the bed, which needs your listen and approval again before publishing. *Recommendation: a.*
+Jordan answered `1a 2a 3a 4a 5a` on 21 December 2026 (issue #127). They are recorded as decided and are not to be changed by a build.
 
-Answer in one line, for example `1a 2a 3b 4a 5a`.
+1. **Starting level while the narrator speaks: −26 LU below the voice**, adjusted after his listen of the cove (section 7).
+2. **The listener cannot turn the bed off.** It is mixed into the audio and the player is unchanged.
+3. **Credit-required (CC BY) recordings are allowed,** with the credit on the session page and the about page (section 5).
+4. **+4 dB in pauses and silences,** with a pipeline setting (`steadyLevel`, section 6) to use one steady level instead. The level rises and falls with gentle fades of about 1 to 2 seconds, so it does not jump at each pause (section 1).
+5. **Sessions voiced earlier are left as they are for now.** They may be remixed later.
