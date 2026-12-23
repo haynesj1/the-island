@@ -40,7 +40,7 @@ Jordan's own listen is the final test of clarity (section 7).
 
 - **Fade in and out** as in section 1.
 - **Seamless loops.** Each layer is a recording of at least 90 s, joined end to start with a 6 s equal-power crossfade, so there is no click.
-- **No audible loop point in 12 minutes.** A place's bed is two or three layers (for example waves, cicadas, wind), and each layer loops at a different length (for instance 97 s, 131 s and 173 s, which only repeat together after hours). Each layer's gain also drifts slowly by up to ±1.5 dB over 40 to 90 s, so the pattern never feels fixed.
+- **No audible loop point in 12 minutes.** A place's bed is one to three layers, as many as its world-bible entry gives (for example waves, cicadas, leaves stirring), and each layer loops at a different length (for instance 97 s, 131 s and 173 s, which only repeat together after hours). Each layer's gain also drifts slowly by up to ±1.5 dB over 40 to 90 s, so the pattern never feels fixed. A place with only one layer uses a recording of at least 4 minutes, so its loop is not noticed.
 - **No one-off events.** The bed holds only continuous sound. The world bible's occasional sounds (a distant bird, a fish touching the surface, a gull, a dog, a goat bell, a broom on stone, a voice) are left out of the bed: they are sudden by nature and the guardrails say no sudden noises. If one is wanted it belongs in the narration.
 - **No people or machines** in any recording: no voices, engines, music or bells.
 
@@ -52,13 +52,13 @@ Taken from each place's `sounds` in the world bible, keeping only the continuous
 |---|---|---|
 | The Cove (`the-cove`) | smallest waves folding onto sand; faint cicadas far back in the scrub; light wind in pine branches | an occasional distant bird; a fish touching the surface |
 | The Cove in the Morning (`cove-in-the-morning`) | near-silent lapping at the waterline; first few cicadas, very sparse | a bird calling once |
-| The Pine Shade (`pine-shade`) | small waves across the beach, further away than in the cove; cicadas close in the scrub; slow wind in the pine crown | the soft creak of branches (a single creak is a one-off) |
+| The Pine Shade (`pine-shade`) | small waves across the beach, further away than in the cove; cicadas close in the scrub | the soft creak of branches (a single creak is a one-off) |
 | The Warm Rocks (`warm-rocks`) | water lapping softly at rock; cicadas | a gull far out |
-| The Path from the Cove (`path-from-the-cove`) | the sea softened by distance, through trees; cicadas; insects in dry grass; light wind in pines | birds calling |
+| The Path from the Cove (`path-from-the-cove`) | the sea softened by distance, through trees; cicadas; insects in dry grass | birds calling |
 | The Olive Terraces (`olive-terraces`) | cicadas in the olives; leaves stirring | a goat bell far off |
 | The Harbour (`the-harbour`) | water lapping at the harbour wall; boats and ropes creaking very softly, steadily | quiet conversation along the quay (no voices in any bed) |
-| The Whitewashed Lanes (`whitewashed-lanes`) | a light breeze between walls; faint swallows overhead, sparse and distant | a broom on stone; a neighbour's greeting; water poured |
-| The Bakery Step (`bakery-step`) | boats knocking gently at the quay, far below; a very quiet morning breeze | the baker's chatter; a cockerel |
+| The Whitewashed Lanes (`whitewashed-lanes`) | faint swallows overhead, sparse and distant | a broom on stone; a neighbour's greeting; water poured |
+| The Bakery Step (`bakery-step`) | boats knocking gently at the quay, far below | the baker's chatter; a cockerel |
 | The Thyme Slope (`thyme-slope`) | the steady hum of bees, kept distant and soft; a light breeze in grasses | a goat bell far off |
 
 Notes: bees and harbour creaks are the two layers most likely to draw attention; each is checked by ear in its first session and dropped from the bed if it does. Places for phases 2 to 4 get the same treatment from their world-bible entries when their sessions are planned.
