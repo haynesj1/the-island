@@ -177,7 +177,7 @@
   .gap { margin-top: 1.25rem; }
   .share { margin: 0 0 1rem; }
   .setting { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
-  .setting input { width: 1.25rem; height: 1.25rem; }
+  .setting input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
   .note { margin: 1rem 0 0; font-size: 0.875rem; }
   .link { border: 0; background: none; text-decoration: underline; padding: 0.6rem 0.25rem; }
   button:disabled { opacity: 0.6; cursor: default; }
