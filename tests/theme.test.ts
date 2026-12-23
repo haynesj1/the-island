@@ -80,3 +80,9 @@ describe('fixed picture settings', () => {
     expect(config.image).not.toHaveProperty('trialStyleIds');
   });
 });
+
+describe('headings', () => {
+  it('set their own tighter line height rather than inheriting the body text\'s 1.7', () => {
+    expect(base).toMatch(/h1, h2, h3 \{ line-height: 1\.3; \}/);
+  });
+});
