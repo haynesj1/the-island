@@ -32,7 +32,7 @@ Clarity of the voice is a hard rule, not a taste. Three things protect it:
 
 1. **Ducking from the script, not from the audio.** The pipeline already knows which segments are speech and which are gaps (`segments()` in `scripts/voice-script.mjs`). The bed's level over time is drawn from that timeline, so it dips before words begin and cannot be fooled or made to pump by the voice's own sound.
 2. **Room in the voice's frequencies.** The bed is high-passed at 80 Hz (no rumble) and has a gentle dip of 6 dB between 1 kHz and 4 kHz, where consonants carry meaning. Cicadas, which live at 4 to 8 kHz, are low-passed at 6 kHz so they sound far away rather than sharp.
-3. **A measured check on every session.** From the voice and bed stems the pipeline measures the bed against the voice. The session fails (nothing is published) if any of these is not met: speech-to-bed ratio is at least **22 LU** during speech; the bed's short-term loudness never exceeds the voice's; the final true peak is at or below −1 dBTP. The transcript is unchanged by the bed.
+3. **A measured check on every session.** From the voice and bed stems the pipeline measures the bed against the voice. The session fails (nothing is published) if any of these is not met: speech-to-bed ratio is at least **22 LU** during speech; during speech windows only (not during `[PAUSE]` or `[SILENCE]`, where the voice stem is digital silence and the bed is meant to stay audible), the bed's short-term loudness never exceeds the voice's; the final true peak is at or below −1 dBTP. The transcript is unchanged by the bed.
 
 Jordan's own listen is the final test of clarity (section 7).
 
