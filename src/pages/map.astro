@@ -13,7 +13,7 @@ const regions = places.regions.map(({ id, name }) => ({ id, name }));
 ---
 <Base title={`The island map – ${SITE_NAME}`}>
   <main>
-    <p><a href="/">← Today's session</a></p>
+    <p class="nav"><a href="/">← Today's session</a></p>
     <h1>The island map</h1>
     <p>Every place on the island. Come back to any of them whenever you like.</p>
     <IslandMap client:load places={mapPlaces} {regions} {sessions} curriculum={entries} />
@@ -22,4 +22,5 @@ const regions = places.regions.map(({ id, name }) => ({ id, name }));
 <style>
   main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
   h1 { font-weight: 600; margin: 0 0 0.5rem; }
+  .nav a { display: inline-block; min-height: 44px; line-height: 44px; }
 </style>

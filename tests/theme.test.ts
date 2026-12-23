@@ -80,3 +80,22 @@ describe('fixed picture settings', () => {
     expect(config.image).not.toHaveProperty('trialStyleIds');
   });
 });
+
+describe('headings', () => {
+  it('set their own tighter line height rather than inheriting the body text\'s 1.7', () => {
+    expect(base).toMatch(/h1, h2, h3 \{ line-height: 1\.3; \}/);
+  });
+});
+
+describe('small fixes from the design critique', () => {
+  it('gives the top links of the map and session pages a 44 px target', () => {
+    for (const f of ['src/pages/map.astro', 'src/components/SessionPage.astro']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src).toMatch(/\.nav a \{[^}]*min-height: 44px/);
+      expect(src).toContain('<p class="nav">');
+    }
+  });
+  it('colours the share checkbox from the palette, not the browser blue', () => {
+    expect(readFileSync('src/components/Player.svelte', 'utf8')).toMatch(/\.setting input \{[^}]*accent-color: var\(--accent\)/);
+  });
+});
