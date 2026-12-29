@@ -56,7 +56,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **The standard:** The core journey, 4: audio starts within two seconds, works with the screen off, can be paused and resumed, and offers eyes-open or eyes-closed at the start.
 
-**Reference:** not picked yet.
+**Reference:** [What Jordan chose, 29 December 2026](https://github.com/haynesj1/the-island/blob/HEAD/docs/design/listen.md): Closer to a Spotify player than an interactive map: the AI-generated picture, start and stop, very calm. Inside the painting, button always in sight.
 
 **Candidates for the reference:**
 

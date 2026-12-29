@@ -76,7 +76,11 @@
       "why": "They're on a phone, often with headphones, sometimes already a little on edge.",
       "bar": {
         "standard": "The core journey, 4: audio starts within two seconds, works with the screen off, can be paused and resumed, and offers eyes-open or eyes-closed at the start.",
-        "reference": null,
+        "reference": {
+          "label": "What Jordan chose, 29 December 2026",
+          "url": "https://github.com/haynesj1/the-island/blob/HEAD/docs/design/listen.md",
+          "why": "Closer to a Spotify player than an interactive map: the AI-generated picture, start and stop, very calm. Inside the painting, button always in sight."
+        },
         "candidates": [
           {
             "label": "Insight Timer, meditation timer",
