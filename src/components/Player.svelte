@@ -246,9 +246,9 @@
   .player.listening { margin: 0; padding: 0; border: 0; }
   .stage { position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden; }
   .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .shade { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1rem; padding: 1.5rem 1.25rem 1rem; text-align: center; }
-  /* The lower part is darkened with the palette's ink, deepened, so the paper-coloured words meet AA over any painting, in light and dark. */
-  .stage:not(.plain) .shade { --veil: color-mix(in srgb, color-mix(in srgb, var(--ink) 75%, black) 94%, transparent); color: var(--paper); background: linear-gradient(to bottom, transparent 30%, var(--veil) 70%); }
+  .shade { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1rem; padding: 4rem 1.25rem 1rem; text-align: center; }
+  /* The block of words is darkened, from its own top edge (the shade is only as tall as its content, so the words never rise out of the dark on a short or sideways screen); with the palette's ink, deepened, so the paper-coloured words meet AA over any painting, in light and dark. */
+  .stage:not(.plain) .shade { --veil: color-mix(in srgb, color-mix(in srgb, var(--ink) 75%, black) 94%, transparent); color: var(--paper); background: linear-gradient(to bottom, transparent, var(--veil) 4rem); }
   .stage:not(.plain) button.main { border-color: var(--paper); background: var(--veil); color: var(--paper); }
   .words { width: 100%; max-width: 40rem; }
   .place { margin: 0; font-size: 1.5rem; font-weight: 600; }

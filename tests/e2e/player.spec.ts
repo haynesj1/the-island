@@ -180,7 +180,7 @@ test.describe('listening screen: inside the painting', () => {
       expect(box.y).toBeGreaterThan(viewport.height / 2);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
 
-      await expect(page.locator('.stage').getByRole('heading', { name: 'Fixture session' })).toBeVisible();
+      await expect(page.locator('.stage').getByRole('heading', { name: 'The Cove' })).toBeVisible();
       await expect(page.locator('.stage .left')).toContainText('minutes left');
       await expect(page.getByRole('link', { name: /Back to the island/ })).toBeVisible();
       await expect(page.locator('.stage').getByText('AI-generated image')).toBeVisible();
@@ -219,46 +219,83 @@ test.describe('listening screen: inside the painting', () => {
     await expect(page.locator('.stage')).toBeVisible();
   });
 
+  const SCREENS = [
+    { name: '375x812', width: 375, height: 812 },
+    { name: '1280x800', width: 1280, height: 800 },
+    { name: '375x553, a small phone with the browser bars showing', width: 375, height: 553 },
+    { name: '812x375, a phone held sideways', width: 812, height: 375 },
+  ];
   for (const scheme of ['light', 'dark'] as const) {
-    test(`the words on the painting meet AA contrast over the lightest painting, in ${scheme}`, async ({ page }) => {
-    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
-    {
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.goto('/picture-check/session/');
-      await page.getByRole('button', { name: 'Eyes open' }).click();
-      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-      // Worst case: a pure white painting under the darkened part. Sample the backdrop beside the words and measure it against them.
-      await page.evaluate(() => {
-        (document.querySelector('.stage img') as HTMLElement).style.display = 'none';
-        (document.querySelector('.stage') as HTMLElement).style.background = '#fff';
+    for (const screen of SCREENS) {
+      test(`the words on the painting meet AA contrast over the lightest painting, in ${scheme}, at ${screen.name}`, async ({ page }) => {
+        await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+        await page.setViewportSize({ width: screen.width, height: screen.height });
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto('/picture-check/session/');
+        await page.getByRole('button', { name: 'Eyes open' }).click();
+        await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+        // Worst case: a pure white painting under the darkened part. Hide the words, then sample the backdrop across each text's whole box.
+        await page.evaluate(() => {
+          (document.querySelector('.stage img') as HTMLElement).style.display = 'none';
+          (document.querySelector('.stage') as HTMLElement).style.background = '#fff';
+          (document.querySelector('.stage .words') as HTMLElement).style.visibility = 'hidden';
+        });
+        const targets = [
+          { sel: '.stage .place', min: 3 }, // large text
+          { sel: '.stage .left', min: 4.5 },
+        ];
+        const shot = (await page.screenshot()).toString('base64');
+        for (const { sel, min } of targets) {
+          const box = (await page.locator(sel).boundingBox())!;
+          const fgColor = await page.locator(sel).evaluate((e) => getComputedStyle(e).color);
+          const result = await page.evaluate(
+            async ({ shot, box, fgColor }) => {
+              const img = new Image();
+              img.src = `data:image/png;base64,${shot}`;
+              await img.decode();
+              const c = document.createElement('canvas');
+              c.width = img.width; c.height = img.height;
+              const ctx = c.getContext('2d')!;
+              ctx.drawImage(img, 0, 0);
+              const lum = (rgb: number[]) => {
+                const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              };
+              const fg = lum((fgColor.match(/\d+/g) ?? []).slice(0, 3).map(Number));
+              let worst = Infinity;
+              for (let i = 0; i <= 4; i++) {
+                for (let j = 0; j <= 4; j++) {
+                  const x = Math.min(img.width - 1, Math.round(box.x + (box.width * i) / 4));
+                  const y = Math.min(img.height - 1, Math.round(box.y + (box.height * j) / 4));
+                  const bg = lum(Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3)));
+                  const [hi, lo] = [fg, bg].sort((a, b) => b - a);
+                  worst = Math.min(worst, (hi + 0.05) / (lo + 0.05));
+                }
+              }
+              return worst;
+            },
+            { shot, box, fgColor },
+          );
+          expect(result, `${scheme} ${screen.name} ${sel}`).toBeGreaterThanOrEqual(min);
+        }
       });
-      const box = (await page.locator('.stage .words').boundingBox())!;
-      const shot = (await page.screenshot()).toString('base64');
-      const result = await page.evaluate(
-        async ({ shot, x, y, words }) => {
-          const img = new Image();
-          img.src = `data:image/png;base64,${shot}`;
-          await img.decode();
-          const c = document.createElement('canvas');
-          c.width = img.width; c.height = img.height;
-          const ctx = c.getContext('2d')!;
-          ctx.drawImage(img, 0, 0);
-          const px = Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
-          const lum = (rgb: number[]) => {
-            const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          };
-          const fg = (words.match(/\d+/g) ?? []).slice(0, 3).map(Number);
-          const [hi, lo] = [lum(fg), lum(px)].sort((a, b) => b - a);
-          return { ratio: (hi + 0.05) / (lo + 0.05), px };
-        },
-        { shot, x: Math.round(box.x + 2), y: Math.round(box.y + box.height / 2), words: await page.locator('.stage .place').evaluate((e) => getComputedStyle(e).color) },
-      );
-      expect(result.ratio, `${scheme}: backdrop ${result.px}`).toBeGreaterThanOrEqual(4.5);
     }
-    });
   }
+
+  test("the place's name is shown on the painting", async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }));
+    await page.goto('/picture-check/session/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.locator('.stage .place')).toHaveText('The Cove');
+  });
+
+  test('a session with no place shows its title on the painting', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }));
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes closed' }).click();
+    await expect(page.locator('.stage .place')).toHaveText('Fixture session');
+  });
 
   test('focus lands on the play and pause button after Eyes closed', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }));
