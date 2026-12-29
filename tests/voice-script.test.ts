@@ -14,8 +14,9 @@ if (!hasFfmpeg) console.warn(`voice-script tests: ${noFfmpeg}; cases that need i
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 const short = '---\nspeech_minutes: 1\nmax_silence_seconds: 20\n---\n# Title\n\nHello there. [PAUSE 2 s]\n\nSecond line.   [SILENCE 3 s]\n\nEnd.\n';
-// Fake voice: a quiet 220 Hz tone, 0.5 s per word, and a record of every call.
-const fakeProvider = (level = 3000) => {
+// Fake voice: a quiet 220 Hz tone, 0.5 s per word, that comes up from silence and goes back to it, and a record of every call.
+// With `clipped`, each piece after the first arrives without its first 40 ms, which are on the end of the piece before, as the real provider does.
+const fakeProvider = (level = 3000, clipped = false) => {
   const calls: string[] = [];
   const contexts: Record<string, unknown>[] = [];
   return {
@@ -26,8 +27,12 @@ const fakeProvider = (level = 3000) => {
       contexts.push(context);
       const n = Math.round(t.split(' ').length * 0.5 * config.voice.sampleRate);
       const b = Buffer.alloc(n * 2);
-      for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(level * Math.sin((2 * Math.PI * 220 * i) / config.voice.sampleRate)), i * 2);
-      return { pcm: b, requestId: `req-${calls.length}` };
+      const edge = config.voice.sampleRate * 0.02;
+      const tone = (i: number) => Math.round(level * Math.min(1, i / edge, (n - 1 - i) / edge) * Math.sin((2 * Math.PI * 220 * i) / config.voice.sampleRate));
+      for (let i = 0; i < n; i++) b.writeInt16LE(tone(i), i * 2);
+      const cut = config.voice.sampleRate * 0.04 * 2; // bytes
+      const pcm = clipped ? Buffer.concat([b.subarray(calls.length > 1 ? cut : 0), ...(context.nextText ? [Buffer.alloc(cut), b.subarray(0, cut)] : [])]) : b;
+      return { pcm, requestId: `req-${calls.length}` };
     },
   };
 };
@@ -78,6 +83,20 @@ describe('voiceScript', () => {
     expect(Math.abs(m.lufs + 16)).toBeLessThanOrEqual(1);
     expect(m.truePeak).toBeLessThanOrEqual(-1);
   }, 60000);
+  ffmpegCase('puts a clipped word start back, with the same requests and pauses', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
+    const p = fakeProvider(3000, true);
+    const r = await voiceScript({ text: short, provider: p, config, outDir });
+    expect(p.calls).toEqual(['Hello there.', 'Second line.', 'End.']);
+    expect(r.moved.map((m: { piece: number }) => m.piece)).toEqual([1, 2]);
+  }, 60000);
+  it('stops, naming the words, before it writes any audio when a word is cut and nothing can be put back', async () => {
+    const outDir = join(mkdtempSync(join(tmpdir(), 'voice-')), 'out');
+    const whole = fakeProvider();
+    const provider = { async synthesize(t: string, c: Record<string, unknown> = {}) { const r = await whole.synthesize(t, c); return t === 'End.' ? { ...r, pcm: r.pcm.subarray(0, r.pcm.length >> 1) } : r; } };
+    await expect(voiceScript({ text: short, provider, config, outDir })).rejects.toThrow(/"End\." ends part-way/);
+    expect(existsSync(outDir)).toBe(false);
+  });
   ffmpegCase('fails the run when the audio cannot be brought to target (silence only)', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
     await expect(voiceScript({ text: '[SILENCE 2 s]\n', provider: fakeProvider(), config, outDir })).rejects.toThrow();

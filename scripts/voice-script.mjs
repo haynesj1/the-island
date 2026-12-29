@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkEdges, repairJoins } from './lib/join-pieces.mjs';
 
 export class LoudnessError extends Error {}
 
@@ -133,6 +134,11 @@ export async function voiceScript({ text, provider, config, outDir }) {
     if (r.requestId) ids.push(r.requestId); else ids.length = 0;
     parts.push({ type: 'speech', pcm: r.pcm });
   }
+  // The provider can leave the first sound of a piece on the end of the one before: put it back, then make sure.
+  const spoken = parts.filter((p) => p.type === 'speech');
+  const { pieces, moved } = repairJoins(spoken.map((p) => p.pcm), voice.sampleRate);
+  spoken.forEach((p, k) => { p.pcm = pieces[k]; });
+  checkEdges(pieces, speech.map((s) => s.text), voice.sampleRate);
   mkdirSync(outDir, { recursive: true });
   const raw = join(outDir, 'raw.wav');
   const audioFile = join(outDir, 'session.mp3');
@@ -142,7 +148,7 @@ export async function voiceScript({ text, provider, config, outDir }) {
   checkLoudness(loudness, audio);
   const transcriptFile = join(outDir, 'transcript.txt');
   writeFileSync(transcriptFile, transcript(text));
-  return { audioFile, transcriptFile, loudness };
+  return { audioFile, transcriptFile, loudness, moved };
 }
 
 export async function main(argv, env = process.env, root = '.') {
@@ -156,7 +162,7 @@ export async function main(argv, env = process.env, root = '.') {
     const config = JSON.parse(readFileSync(join(root, 'scripts/pipeline.config.json'), 'utf8'));
     const text = readFileSync(join(root, 'content/sessions', day, 'script.md'), 'utf8');
     const r = await voiceScript({ text, provider: httpProvider(config.voice, env.VOICE_API_KEY), config, outDir });
-    console.error(`ok: ${r.audioFile} (${r.loudness.lufs} LUFS, ${r.loudness.truePeak} dBTP)`);
+    console.error(`ok: ${r.audioFile} (${r.loudness.lufs} LUFS, ${r.loudness.truePeak} dBTP; ${r.moved.length} clipped word start(s) put back)`);
     return 0;
   } catch (e) {
     console.error(`voicing failed: ${e.message}`);
