@@ -99,3 +99,10 @@ describe('small fixes from the design critique', () => {
     expect(readFileSync('src/components/Player.svelte', 'utf8')).toMatch(/\.setting input \{[^}]*accent-color: var\(--accent\)/);
   });
 });
+
+describe('footer', () => {
+  it('pins the support link to the foot of short pages', () => {
+    expect(base).toMatch(/body \{[^}]*min-height: 100dvh[^}]*display: flex[^}]*flex-direction: column/);
+    expect(base).toMatch(/\.site-footer \{[^}]*margin: auto auto 0/);
+  });
+});
