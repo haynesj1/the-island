@@ -297,6 +297,29 @@ test.describe('listening screen: inside the painting', () => {
     await expect(page.locator('.stage .place')).toHaveText('Fixture session');
   });
 
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`keyboard focus over the painting is drawn in the light paper colour, in ${scheme}`, async ({ page }) => {
+      await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/picture-check/session/');
+      await page.getByRole('button', { name: 'Eyes open' }).click();
+      const pause = page.getByRole('button', { name: 'Pause' });
+      await expect(pause).toBeVisible();
+      await pause.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(pause).toBeFocused();
+      const [outline, words] = await Promise.all([
+        pause.evaluate((e) => getComputedStyle(e).outlineColor),
+        page.locator('.stage .place').evaluate((e) => getComputedStyle(e).color),
+      ]);
+      expect(outline).toBe(words);
+      const link = page.getByRole('link', { name: /Back to the island/ });
+      await link.focus();
+      expect(await link.evaluate((e) => getComputedStyle(e).outlineColor)).toBe(words);
+    });
+  }
+
   test('focus lands on the play and pause button after Eyes closed', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }));
     await page.goto('/player-check/');
