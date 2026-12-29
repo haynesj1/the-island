@@ -209,14 +209,14 @@ for (const width of WIDTHS) {
         await page.getByRole('button', { name: 'Eyes closed' }).click();
         const pause = page.getByRole('button', { name: 'Pause' });
         await expect(pause, 'audio starts within two seconds').toBeVisible({ timeout: 2000 });
-        await expect(status).toContainText('Eyes closed · Playing');
+        await expect(pause).toBeFocused();
         // Screen off cannot be shown in a browser; the lock-screen controls it relies on are registered.
         expect(await page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe('Fixture session');
         await pause.click();
-        await expect(status).toContainText('Paused');
+        await expect(page.getByRole('status').filter({ hasText: 'Paused' })).toBeVisible();
         const t1 = await page.evaluate(() => document.querySelector('audio')!.currentTime);
         await page.getByRole('button', { name: 'Play', exact: true }).click();
-        await expect(status).toContainText('Playing');
+        await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
         await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(t1);
         await shot(page, 'listen', width);
       });

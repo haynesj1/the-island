@@ -20,7 +20,7 @@ The fixture player at `/player-check/`, as journey 3 leaves it. No session is re
 - Audio starts within two seconds of the choice (vision): the player says "Playing" and offers "Pause".
 - It can be paused and resumed (vision), and carries on from where it stopped.
 - It works with the screen off (vision; features: `listen`). A browser run checks only that the lock-screen controls are set up (Media Session); playing with the screen off is checked on a phone (features: `live-installable`, "plays a session with the screen off").
-- What the player shows while it plays, such as time left: not decided.
+- While it plays or is paused, the session's painting fills the screen (look: `docs/design/listen.md`). The screen shows only the place's name, about how many minutes are left ("About 6 minutes left"; "Paused · About 6 minutes left" when paused), a thin progress line, the way back to the island and the "AI-generated image" label, with the play and pause button always in sight.
 
 ## Must never see
 - An error message while the session plays, or a session that cannot be paused.

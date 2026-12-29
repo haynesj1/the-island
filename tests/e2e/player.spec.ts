@@ -23,15 +23,15 @@ test('asks eyes open or closed, then plays, pauses and resumes', async ({ page }
 
   const pause = page.getByRole('button', { name: 'Pause' });
   await expect(pause).toBeVisible({ timeout: 2000 });
-  await expect(page.getByRole('status')).toContainText('Eyes closed · Playing');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused();
 
   await pause.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Paused');
+  await expect(page.getByRole('status').filter({ hasText: 'Paused' })).toBeVisible();
   const t1 = await page.evaluate(() => document.querySelector('audio')!.currentTime);
 
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.getByRole('status')).toContainText('Playing');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(t1);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -155,5 +155,104 @@ test.describe('anonymous share of the two numbers', () => {
     await page.getByRole('button', { name: '4 of 5' }).click();
     await expect(page.getByText('Thank you')).toBeVisible();
     await expect(page.getByText('Share these two numbers anonymously?')).toBeHidden();
+  });
+});
+
+test.describe('listening screen: inside the painting', () => {
+  const sizes = [{ width: 375, height: 812 }, { width: 1280, height: 800 }];
+  for (const viewport of sizes) {
+    test(`the painting fills the screen and the button stays in sight at ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+      await page.goto('/picture-check/session/');
+      await page.getByRole('button', { name: 'Eyes open' }).click();
+      const pause = page.getByRole('button', { name: 'Pause' });
+      await expect(pause).toBeVisible({ timeout: 2000 });
+      await expect(pause).toBeFocused();
+
+      const img = page.locator('.stage img.painting');
+      await expect(img).toBeVisible();
+      expect(await img.boundingBox()).toMatchObject({ x: 0, y: 0, width: viewport.width, height: viewport.height });
+
+      const box = (await pause.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(72);
+      expect(box.height).toBeGreaterThanOrEqual(72);
+      expect(box.y).toBeGreaterThan(viewport.height / 2);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+      await expect(page.locator('.stage').getByRole('heading', { name: 'Fixture session' })).toBeVisible();
+      await expect(page.locator('.stage .left')).toContainText('minutes left');
+      await expect(page.getByRole('link', { name: /Back to the island/ })).toBeVisible();
+      await expect(page.locator('.stage').getByText('AI-generated image')).toBeVisible();
+      // Nothing else is on the screen: the page behind is out of reach.
+      expect(await page.getByRole('link', { name: 'Island map' }).evaluate((e) => (e as HTMLElement).matches(':is([inert], [inert] *)'))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+
+      // Pausing changes only the button and the word "Paused".
+      const before = await pause.boundingBox();
+      await pause.click();
+      await expect(page.locator('.stage .left')).toContainText('Paused · About');
+      const play = page.getByRole('button', { name: 'Play' });
+      await expect(play).toBeVisible();
+      expect(await play.boundingBox()).toEqual(before);
+      await expect(img).toBeVisible();
+    });
+  }
+
+  test('a session without a picture still plays on the page colour', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes closed' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.stage img')).toHaveCount(0);
+    await expect(page.locator('.stage')).toBeVisible();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the words on the painting meet AA contrast over the lightest painting, in ${scheme}`, async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+    {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/picture-check/session/');
+      await page.getByRole('button', { name: 'Eyes open' }).click();
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+      // Worst case: a pure white painting under the darkened part. Sample the backdrop beside the words and measure it against them.
+      await page.evaluate(() => {
+        (document.querySelector('.stage img') as HTMLElement).style.display = 'none';
+        (document.querySelector('.stage') as HTMLElement).style.background = '#fff';
+      });
+      const box = (await page.locator('.stage .words').boundingBox())!;
+      const shot = (await page.screenshot()).toString('base64');
+      const result = await page.evaluate(
+        async ({ shot, x, y, words }) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${shot}`;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          const px = Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+          const lum = (rgb: number[]) => {
+            const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const fg = (words.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+          const [hi, lo] = [lum(fg), lum(px)].sort((a, b) => b - a);
+          return { ratio: (hi + 0.05) / (lo + 0.05), px };
+        },
+        { shot, x: Math.round(box.x + 2), y: Math.round(box.y + box.height / 2), words: await page.locator('.stage .place').evaluate((e) => getComputedStyle(e).color) },
+      );
+      expect(result.ratio, `${scheme}: backdrop ${result.px}`).toBeGreaterThanOrEqual(4.5);
+    }
+    });
+  }
+
+  test('focus lands on the play and pause button after Eyes closed', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }));
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes closed' }).click();
+    await expect(page.getByRole('button', { name: /^(Pause|Starting…)$/ })).toBeFocused();
   });
 });
