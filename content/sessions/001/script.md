@@ -46,9 +46,9 @@ In a little while, begin to let the cove soften at its edges, knowing you can re
 
 Notice your breath again, just as it is. Feel the weight of your body where you are sitting or lying, and the surface holding you. Let your feet, or your seat, notice the support beneath them. [PAUSE 5 s]
 
-Begin to move your fingers, and your toes, just a little. Perhaps a gentle stretch through your arms and legs, if that feels good. [PAUSE 5 s]
-
 Now listen to the room around you. See if you can notice three sounds: one close by, one further away, and one you hadn't noticed before. [PAUSE 8 s]
+
+Begin to move your fingers, and your toes, just a little. Perhaps a gentle stretch through your arms and legs, if that feels good. [PAUSE 5 s]
 
 Carry with you the warmth of the golden light and the easy steadiness of the sand. [PAUSE 4 s]
 
