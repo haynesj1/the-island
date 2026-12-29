@@ -33,7 +33,7 @@ describe('repairJoins', () => {
 
   it('does not click where the sound meets its word', () => {
     const next = word(400);
-    const { pieces } = repairJoins([pcm(word(300), quiet(60), next.subarray(0, ms(50))), pcm(next.subarray(ms(50)))], rate);
+    const { pieces } = repairJoins([pcm(word(300), quiet(60), next.subarray(0, ms(50))), pcm(next.subarray(ms(52)))], rate); // 2 ms apart, so the two waves do not line up by themselves
     expect(biggestStep(samples(pieces[1]))).toBeLessThanOrEqual(biggestStep([...next]) * 1.5);
   });
 
@@ -58,6 +58,17 @@ describe('repairJoins', () => {
     expect(moved).toEqual([]);
     pieces.forEach((p, k) => expect(p).toBe(given[k]));
     expect(() => checkEdges(pieces, ['It is cut.', 'Whole.'], rate)).toThrow(/"It is cut\." ends part-way/);
+  });
+
+  it('does not move a sound too long to be a word start, or one whose word begins softly: the run stops instead', () => {
+    const w = word(600);
+    const long = [pcm(word(300), quiet(60), w.subarray(0, ms(250))), pcm(w.subarray(ms(250)))];
+    expect(repairJoins(long, rate).moved).toEqual([]);
+    expect(() => checkEdges(long, ['One.', 'Two.'], rate)).toThrow(JoinError);
+    // Too faint to count as a word cut in the middle (between -56 and -48 dB), but still a sound left behind.
+    const faint = [pcm(word(300), quiet(60), word(400, 130).subarray(0, ms(50))), pcm(word(400))];
+    expect(repairJoins(faint, rate).moved).toEqual([]);
+    expect(() => checkEdges(faint, ['One.', 'Two.'], rate)).toThrow(/"One\." ends part-way/);
   });
 
   it('does not move the end of a word that is itself cut off', () => {

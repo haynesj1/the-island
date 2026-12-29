@@ -90,6 +90,23 @@ describe('voiceScript', () => {
     expect(p.calls).toEqual(['Hello there.', 'Second line.', 'End.']);
     expect(r.moved.map((m: { piece: number }) => m.piece)).toEqual([1, 2]);
   }, 60000);
+  it('writes the repaired speech into the recording, with every pause its full length', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'voice-'));
+    const run = voiceScript({ text: short, provider: fakeProvider(3000, true), config, outDir });
+    // raw.wav is written before ffmpeg is called, so this part can be checked on a machine without it.
+    await (hasFfmpeg || inCI ? run : run.catch(() => {}));
+    const file = readFileSync(join(outDir, 'raw.wav'));
+    const rate = config.voice.sampleRate;
+    const pcm = Array.from({ length: (file.length - 44) >> 1 }, (_, i) => file.readInt16LE(44 + i * 2));
+    const pauses: { at: number; end: number }[] = [];
+    let from = 0; // below 20 counts as quiet: the first instant of a word is that faint
+    pcm.concat(1).forEach((x, i) => { if (Math.abs(x) < 20) return; if (i - from > rate / 2) pauses.push({ at: from, end: i }); from = i + 1; });
+    // Each pause runs on from the 40 ms of quiet that came before the stray sound. Left where it was, the sound would break that up.
+    expect(pauses.map((p) => Math.round(((p.end - p.at) / rate) * 10) / 10)).toEqual([2, 3]);
+    pauses.forEach((p, k) => expect((p.end - p.at) / rate).toBeGreaterThan(k + 2 + 0.035));
+    // The words after a pause start softly, as they were spoken, and not part-way through at full level.
+    for (const p of pauses) expect(Math.max(...pcm.slice(p.end, p.end + rate * 0.005).map(Math.abs))).toBeLessThan(300);
+  }, 60000);
   it('stops, naming the words, before it writes any audio when a word is cut and nothing can be put back', async () => {
     const outDir = join(mkdtempSync(join(tmpdir(), 'voice-')), 'out');
     const whole = fakeProvider();

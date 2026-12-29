@@ -1,13 +1,13 @@
 // Puts right where the voice provider split a script. Each piece of speech is its own request, and the provider
 // sometimes leaves the first sound of the next piece on the end of the piece before it: the listener hears a stray
-// clipped sound, a pause, and then a word without its beginning (issue #159). No sound is lost, so it can be moved back.
+// clipped sound, a pause, and then a word without its beginning (issue #159). The sound is all there, so it can be moved back.
 // Pieces are 16-bit mono PCM buffers. Levels are dBFS (RMS).
 
 const LOUD_END_DB = -56; // a piece whose last moments are louder than this does not end in quiet
 const QUIET_DB = -66; // the quiet between the real last word and a stray sound
 const ABRUPT_END_DB = -48; // checked after the repair
 const ABRUPT_START_DB = -40; // a soft consonant may start a little above silence, a word cut into does not
-const CUT_START_DB = -48; // the piece after a stray sound must start louder than this: proof that its beginning is missing
+const CUT_START_DB = -45; // the piece after a stray sound must start louder than this: proof that its beginning is missing
 const LONGEST_STRAY_MS = 200; // the longest one heard so far was 78 ms
 
 export class JoinError extends Error {}
@@ -89,13 +89,13 @@ export function repairJoins(pieces, rate) {
   return { pieces: out, moved };
 }
 
-/** Throws, naming the words, if a piece still ends or starts in the middle of a sound. */
+/** Throws, naming the words, if a piece still ends or starts in the middle of a sound, or ends with a stray one that could not be placed. */
 export function checkEdges(pieces, texts, rate) {
   const faults = [];
   pieces.forEach((pcm, k) => {
     const s = toSamples(pcm);
     if (level(s.subarray(0, samplesIn(3, rate))) > ABRUPT_START_DB) faults.push(`"${texts[k].slice(0, 30)}" starts part-way through a sound`);
-    if (level(s.subarray(-samplesIn(4, rate))) > ABRUPT_END_DB) faults.push(`"${texts[k].slice(-30)}" ends part-way through a sound`);
+    if (level(s.subarray(-samplesIn(4, rate))) > ABRUPT_END_DB || strayStart(s, rate) >= 0) faults.push(`"${texts[k].slice(-30)}" ends part-way through a sound`);
   });
   if (faults.length) throw new JoinError(`the voice is cut off: ${faults.join('; ')}`);
 }
