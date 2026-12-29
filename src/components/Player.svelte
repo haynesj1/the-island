@@ -213,13 +213,13 @@
       </div>
     </div>
   {/if}
-  {#if saved > 0}
+  {#if saved > 0 && !listening}
     <p class="note">
       {saved} {saved === 1 ? 'rating' : 'ratings'} saved on this device only.
       <button type="button" class="link" onclick={clearAll}>Clear my ratings</button>
     </p>
   {/if}
-  {#if endpoint}
+  {#if endpoint && !listening}
     <label class="note setting">
       <input type="checkbox" checked={askToShare} onchange={(e) => toggleAsk(e.currentTarget.checked)} />
       Ask to share my calm numbers

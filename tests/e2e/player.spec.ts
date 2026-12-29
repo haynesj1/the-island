@@ -199,6 +199,17 @@ test.describe('listening screen: inside the painting', () => {
     });
   }
 
+  test('with saved ratings, the clear button is not reachable behind the painting', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
+    await page.goto('/player-check/');
+    await page.evaluate(() => localStorage.setItem('island.calm-ratings.v1', JSON.stringify([{ at: new Date().toISOString(), session: 'x', before: 2, after: 4 }])));
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Clear my ratings' })).toBeVisible();
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole('button', { name: 'Clear my ratings' })).toHaveCount(0);
+  });
+
   test('a session without a picture still plays on the page colour', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(120) }));
     await page.goto('/player-check/');
