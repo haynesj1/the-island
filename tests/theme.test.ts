@@ -105,4 +105,9 @@ describe('footer', () => {
     expect(base).toMatch(/body \{[^}]*min-height: 100dvh[^}]*display: flex[^}]*flex-direction: column/);
     expect(base).toMatch(/\.site-footer \{[^}]*margin: auto auto 0/);
   });
+
+  it('keeps the text column as wide as before (padding outside the 40rem)', () => {
+    expect(base).toMatch(/body > \* \{ width: calc\(100% - 2rem\); \}/);
+    expect(base).not.toMatch(/box-sizing: border-box/);
+  });
 });
