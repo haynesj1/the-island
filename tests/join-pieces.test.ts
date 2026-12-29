@@ -52,6 +52,14 @@ describe('repairJoins', () => {
     expect(repairJoins([], rate)).toEqual({ pieces: [], moved: [] });
   });
 
+  it('does not mistake a last word that is cut off for the beginning of the next piece, which is whole', () => {
+    const given = [pcm(word(300), quiet(60), word(400).subarray(0, ms(100))), pcm(word(400))];
+    const { pieces, moved } = repairJoins(given, rate);
+    expect(moved).toEqual([]);
+    pieces.forEach((p, k) => expect(p).toBe(given[k]));
+    expect(() => checkEdges(pieces, ['It is cut.', 'Whole.'], rate)).toThrow(/"It is cut\." ends part-way/);
+  });
+
   it('does not move the end of a word that is itself cut off', () => {
     const cut = pcm(word(900).subarray(0, ms(600)));
     const { pieces, moved } = repairJoins([cut, pcm(word(200))], rate);

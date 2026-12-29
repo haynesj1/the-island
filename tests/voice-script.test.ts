@@ -14,7 +14,7 @@ if (!hasFfmpeg) console.warn(`voice-script tests: ${noFfmpeg}; cases that need i
 
 const config = JSON.parse(readFileSync('scripts/pipeline.config.json', 'utf8'));
 const short = '---\nspeech_minutes: 1\nmax_silence_seconds: 20\n---\n# Title\n\nHello there. [PAUSE 2 s]\n\nSecond line.   [SILENCE 3 s]\n\nEnd.\n';
-// Fake voice: a quiet 220 Hz tone, 0.5 s per word, that comes up from silence and goes back to it, and a record of every call.
+// Fake voice: a quiet 220 Hz tone, 0.5 s per word, that comes up from silence and goes back to it slowly, as speech does, and a record of every call.
 // With `clipped`, each piece after the first arrives without its first 40 ms, which are on the end of the piece before, as the real provider does.
 const fakeProvider = (level = 3000, clipped = false) => {
   const calls: string[] = [];
@@ -27,8 +27,8 @@ const fakeProvider = (level = 3000, clipped = false) => {
       contexts.push(context);
       const n = Math.round(t.split(' ').length * 0.5 * config.voice.sampleRate);
       const b = Buffer.alloc(n * 2);
-      const edge = config.voice.sampleRate * 0.02;
-      const tone = (i: number) => Math.round(level * Math.min(1, i / edge, (n - 1 - i) / edge) * Math.sin((2 * Math.PI * 220 * i) / config.voice.sampleRate));
+      const edge = config.voice.sampleRate * 0.03;
+      const tone = (i: number) => Math.round(level * Math.min(1, i / edge, (n - 1 - i) / edge) ** 2 * Math.sin((2 * Math.PI * 220 * i) / config.voice.sampleRate));
       for (let i = 0; i < n; i++) b.writeInt16LE(tone(i), i * 2);
       const cut = config.voice.sampleRate * 0.04 * 2; // bytes
       const pcm = clipped ? Buffer.concat([b.subarray(calls.length > 1 ? cut : 0), ...(context.nextText ? [Buffer.alloc(cut), b.subarray(0, cut)] : [])]) : b;

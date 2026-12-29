@@ -7,7 +7,8 @@ const LOUD_END_DB = -56; // a piece whose last moments are louder than this does
 const QUIET_DB = -66; // the quiet between the real last word and a stray sound
 const ABRUPT_END_DB = -48; // checked after the repair
 const ABRUPT_START_DB = -40; // a soft consonant may start a little above silence, a word cut into does not
-const LONGEST_STRAY_MS = 400;
+const CUT_START_DB = -48; // the piece after a stray sound must start louder than this: proof that its beginning is missing
+const LONGEST_STRAY_MS = 200; // the longest one heard so far was 78 ms
 
 export class JoinError extends Error {}
 
@@ -29,7 +30,7 @@ const level = (s) => {
 };
 const samplesIn = (ms, rate) => Math.max(1, Math.round((ms * rate) / 1000));
 
-/** Where a stray sound starts: after a quiet moment, running to the last sample. -1 when the piece has none. */
+/** Where a sound starts that follows a quiet moment and runs to the last sample. -1 when the piece has none. */
 function strayStart(s, rate) {
   if (level(s.subarray(-samplesIn(4, rate))) <= LOUD_END_DB) return -1;
   const step = samplesIn(2, rate);
@@ -61,6 +62,12 @@ function blend(head, tail, rate) {
 }
 
 /**
+ * Is the sound at the end of a piece the missing beginning of the next one? Only if the next one starts part-way through a sound.
+ * If it starts from quiet it is whole, and the sound is this piece's own last word, cut off: that is left for checkEdges to stop.
+ */
+const startsCut = (s, rate) => level(s.subarray(0, samplesIn(5, rate))) > CUT_START_DB;
+
+/**
  * Move each stray sound to the start of the piece it belongs to. A piece with nothing to put right is returned as it came.
  * @param {Buffer[]} pieces the speech of a script, in order
  * @returns {{ pieces: Buffer[], moved: { piece: number, ms: number }[] }} `piece` is the one that got its beginning back
@@ -73,9 +80,10 @@ export function repairJoins(pieces, rate) {
     const at = strayStart(s, rate);
     if (at < 0) continue;
     const stray = s.subarray(at);
-    if (!stray.length || !out[k + 1].length) continue;
+    const next = toSamples(out[k + 1]);
+    if (!stray.length || !startsCut(next, rate)) continue;
     out[k] = toPcm(s.subarray(0, at));
-    out[k + 1] = toPcm(blend(stray, toSamples(out[k + 1]), rate));
+    out[k + 1] = toPcm(blend(stray, next, rate));
     moved.push({ piece: k + 1, ms: Math.round((stray.length * 1000) / rate) });
   }
   return { pieces: out, moved };
