@@ -16,7 +16,7 @@ You are standing with your feet just inside the water of a gently sheltered bay.
 
 Beneath you, the wet sand is firm, smooth and supportive. You can let your weight rest down into it. [PAUSE 5 s]
 
-Look ahead, if you like. The land rises in uneven green slopes of pine, juniper and scrub, with pale rock breaking through. On either side, the rocky, mountainous arms of the cove curve around you, hiding the village and the rest of the coast. The cove feels private, yet never closed in. [PAUSE 5 s]
+Look ahead, if you like. The land rises in uneven green slopes of pine, juniper and scrub, with pale rock breaking through. On either side, the rocky arms of the cove reach out towards the open sea. To the far left, a path leads up and out towards the village. The cove feels quiet and open. [PAUSE 5 s]
 
 To your left, the sun shines brilliantly above the rocky ridge, intensely golden, still high enough that it has not yet begun to set. [PAUSE 4 s]
 
@@ -30,9 +30,9 @@ Listen. The smallest waves fold onto the shore. Further back in the scrub, faint
 
 Feel the very gentle breeze on your face. The same breeze that moves the pines touches your skin. The same water that fills the cove moves around your feet. [PAUSE 5 s]
 
-You are part of this place. [PAUSE 4 s]
+You are welcome in this place. [PAUSE 4 s]
 
-With each breath, notice how much space there is. Whatever you carried here can rest on the sand for now, and it simply stops mattering for a while. This is not escaping anything. It is being completely here, with nowhere else you would rather be. [SILENCE 8 s]
+With each breath, notice how much space there is. If you like, whatever you carried here can rest on the sand for now. And if your mind wanders back to it, that is perfectly all right. [SILENCE 8 s]
 
 Scattered across the slopes, you notice umbrella pines and silvery olives, a tall cypress, an old fig leaning beside a dry-stone wall. The pale limestone glows, warm in the golden light. [PAUSE 5 s]
 
@@ -44,7 +44,7 @@ Stay as long as you like, watching the golden sun above the ridge. [SILENCE 8 s]
 
 In a little while, begin to let the cove soften at its edges, knowing you can return whenever you wish. [PAUSE 4 s]
 
-Take a slightly deeper breath. Feel the weight of your body where you are sitting or lying, and the surface holding you. Let your feet, or your seat, notice the support beneath them. [PAUSE 5 s]
+Notice your breath again, just as it is. Feel the weight of your body where you are sitting or lying, and the surface holding you. Let your feet, or your seat, notice the support beneath them. [PAUSE 5 s]
 
 Begin to move your fingers, and your toes, just a little. Perhaps a gentle stretch through your arms and legs, if that feels good. [PAUSE 5 s]
 
