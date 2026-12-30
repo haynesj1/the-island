@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { initialState, reduce, toggleLabel, type EyeMode, type PlayerEvent } from '../lib/player-state';
+  import { onMount, tick } from 'svelte';
+  import { initialState, isListening, progressFraction, reduce, statusLine, timeLeftLabel, toggleLabel, type EyeMode, type PlayerEvent } from '../lib/player-state';
+  import { PICTURE_CREDIT } from '../lib/picture';
   import { askEnabled, buildPayload, sendShare, setAskEnabled, shareUrl, shouldAsk } from '../lib/share';
   import { recordVisit } from '../lib/visits';
   import { SCALE, clearRatings, loadRatings, ratingLabel, saveRating, type Rating } from '../lib/calm-rating';
 
-  let { title = 'Session player', src = undefined, day = undefined }: { title?: string; src?: string; day?: number } = $props();
+  let { title = 'Session player', src = undefined, day = undefined, placeName = undefined, picture = undefined }: { title?: string; src?: string; day?: number; placeName?: string; picture?: { src: string; alt: string } } = $props();
 
   const endpoint = shareUrl();
 
@@ -17,6 +18,43 @@
   let saved = $state(0);
   let askToShare = $state(true);
   let sharePrompt = $state(false); // the share line is showing for this session
+  let section: HTMLElement | undefined = $state();
+  let toggleButton: HTMLButtonElement | undefined = $state();
+  let duration = $state(NaN);
+  let current = $state(0);
+  let left = $state(''); // changes only when the minute changes, so a screen reader is not told every second
+
+  const listening = $derived(isListening(state.phase));
+  const progress = $derived(progressFraction(duration, current));
+
+  function onTime() {
+    if (!audio) return;
+    duration = audio.duration;
+    current = audio.currentTime;
+    const next = timeLeftLabel(duration, current);
+    if (next !== left) left = next;
+  }
+
+  // While the painting fills the screen, the page behind it is inert and does not scroll, and focus moves to the play and pause button.
+  $effect(() => {
+    if (!listening || !section) return;
+    const inerted: HTMLElement[] = [];
+    for (let el: HTMLElement = section; el.parentElement; el = el.parentElement) {
+      for (const sib of Array.from(el.parentElement.children)) {
+        if (sib !== el && sib instanceof HTMLElement && !sib.inert) {
+          sib.inert = true;
+          inerted.push(sib);
+        }
+      }
+    }
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    tick().then(() => toggleButton?.focus());
+    return () => {
+      for (const sib of inerted) sib.inert = false;
+      document.body.style.overflow = overflow;
+    };
+  });
 
   function store() {
     try {
@@ -75,7 +113,7 @@
   }
 
   function toggle() {
-    if (!audio) return;
+    if (!audio || state.phase === 'loading') return;
     if (state.phase === 'playing') audio.pause();
     else {
       send({ type: 'resume' });
@@ -96,13 +134,15 @@
   }
 </script>
 
-<section class="player" aria-labelledby="player-heading">
-  <h2 id="player-heading">{title}</h2>
+<section class="player" class:listening aria-labelledby="player-heading" bind:this={section}>
+  <h2 id="player-heading" class:hidden={listening}>{title}</h2>
   <audio
     bind:this={audio}
     {src}
     preload="auto"
     onplaying={() => send({ type: 'playing' })}
+    onloadedmetadata={onTime}
+    ontimeupdate={onTime}
     onpause={() => audio && !audio.ended && send({ type: 'pause' })}
     onended={() => send({ type: 'ended' })}
     onerror={() => send({ type: 'error' })}
@@ -149,16 +189,37 @@
       <button type="button" onclick={again}>Listen again</button>
     {/if}
   {:else}
-    <p role="status">{state.eyes === 'closed' ? 'Eyes closed' : 'Eyes open'} · {state.phase === 'playing' ? 'Playing' : state.phase === 'paused' ? 'Paused' : 'Starting'}</p>
-    <button type="button" onclick={toggle} disabled={state.phase === 'loading'}>{toggleLabel(state.phase)}</button>
+    <div class="stage" class:plain={!picture}>
+      {#if picture}
+        <img class="painting" src={picture.src} alt={picture.alt} />
+      {/if}
+      <div class="shade">
+        <div class="words">
+          <h2 class="place">{placeName ?? title}</h2>
+          <p class="left" role="status">{statusLine(state.phase, left)}</p>
+        </div>
+        <div class="line" aria-hidden="true"><span style="width: {progress * 100}%"></span></div>
+        <button type="button" class="main" bind:this={toggleButton} aria-label={toggleLabel(state.phase)} aria-disabled={state.phase === 'loading'} onclick={toggle}>
+          {#if state.phase === 'playing'}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5z" /></svg>
+          {/if}
+        </button>
+        <div class="foot">
+          <a href="/map/">← Back to the island</a>
+          {#if picture}<span class="credit">{PICTURE_CREDIT}</span>{/if}
+        </div>
+      </div>
+    </div>
   {/if}
-  {#if saved > 0}
+  {#if saved > 0 && !listening}
     <p class="note">
       {saved} {saved === 1 ? 'rating' : 'ratings'} saved on this device only.
       <button type="button" class="link" onclick={clearAll}>Clear my ratings</button>
     </p>
   {/if}
-  {#if endpoint}
+  {#if endpoint && !listening}
     <label class="note setting">
       <input type="checkbox" checked={askToShare} onchange={(e) => toggleAsk(e.currentTarget.checked)} />
       Ask to share my calm numbers
@@ -181,4 +242,24 @@
   .note { margin: 1rem 0 0; font-size: 0.875rem; }
   .link { border: 0; background: none; text-decoration: underline; padding: 0.6rem 0.25rem; }
   button:disabled { opacity: 0.6; cursor: default; }
+  .hidden { display: none; }
+  .player.listening { margin: 0; padding: 0; border: 0; }
+  .stage { position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden; }
+  .painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shade { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1rem; padding: 4rem 1.25rem 1rem; text-align: center; }
+  /* Keyboard focus there is drawn in the paper colour too: the page's ink outline would vanish into the darkened block over a light painting. */
+  /* The block of words is darkened, from its own top edge (the shade is only as tall as its content, so the words never rise out of the dark on a short or sideways screen); with the palette's ink, deepened, so the paper-coloured words meet AA over any painting, in light and dark. */
+  .stage:not(.plain) .shade { --veil: color-mix(in srgb, color-mix(in srgb, var(--ink) 75%, black) 94%, transparent); color: var(--paper); --focus: var(--paper); background: linear-gradient(to bottom, transparent, var(--veil) 4rem); }
+  .stage:not(.plain) button.main { border-color: var(--paper); background: var(--veil); color: var(--paper); }
+  .words { width: 100%; max-width: 40rem; }
+  .place { margin: 0; font-size: 1.5rem; font-weight: 600; }
+  .left { margin: 0.25rem 0 0; min-height: 1.7em; }
+  .line { width: 100%; max-width: 40rem; height: 2px; background: color-mix(in srgb, currentColor 35%, transparent); }
+  .line span { display: block; height: 100%; background: currentColor; }
+  button.main { width: 80px; height: 80px; min-height: 80px; padding: 0; display: grid; place-items: center; border-width: 2px; }
+  button.main svg { width: 36px; height: 36px; fill: currentColor; }
+  button.main[aria-disabled='true'] { opacity: 0.7; cursor: default; }
+  .foot { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 40rem; font-size: 0.875rem; }
+  .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+  .credit { padding: 0.1rem 0.5rem; }
 </style>

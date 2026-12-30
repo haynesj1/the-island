@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, reduce, toggleLabel, type PlayerEvent } from '../src/lib/player-state';
+import { initialState, isListening, progressFraction, reduce, statusLine, timeLeftLabel, toggleLabel, type PlayerEvent } from '../src/lib/player-state';
 
 const run = (events: PlayerEvent[]) => events.reduce(reduce, initialState);
 
@@ -38,5 +38,32 @@ describe('player state', () => {
     expect(toggleLabel('playing')).toBe('Pause');
     expect(toggleLabel('paused')).toBe('Play');
     expect(toggleLabel('loading')).toBe('Starting…');
+  });
+});
+
+describe('listening screen helpers', () => {
+  it('shows the painting while starting, playing and paused only', () => {
+    expect(['choose', 'loading', 'playing', 'paused', 'ended', 'error'].filter((p) => isListening(p as never))).toEqual(['loading', 'playing', 'paused']);
+  });
+  it('rounds the time left to the nearest minute and is empty until the length is known', () => {
+    expect(timeLeftLabel(NaN, 0)).toBe('');
+    expect(timeLeftLabel(0, 0)).toBe('');
+    expect(timeLeftLabel(600, 240)).toBe('About 6 minutes left');
+    expect(timeLeftLabel(90, 0)).toBe('About 2 minutes left');
+    expect(timeLeftLabel(60, 0)).toBe('About 1 minute left');
+    expect(timeLeftLabel(600, 590)).toBe('Less than a minute left');
+    expect(timeLeftLabel(600, 700)).toBe('Less than a minute left');
+  });
+  it('adds only the word Paused when paused', () => {
+    expect(statusLine('playing', 'About 6 minutes left')).toBe('About 6 minutes left');
+    expect(statusLine('paused', 'About 6 minutes left')).toBe('Paused · About 6 minutes left');
+    expect(statusLine('paused', '')).toBe('Paused');
+    expect(statusLine('loading', '')).toBe('');
+  });
+  it('keeps progress between 0 and 1', () => {
+    expect(progressFraction(100, 25)).toBe(0.25);
+    expect(progressFraction(100, 150)).toBe(1);
+    expect(progressFraction(NaN, 5)).toBe(0);
+    expect(progressFraction(100, -1)).toBe(0);
   });
 });

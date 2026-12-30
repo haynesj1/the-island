@@ -42,3 +42,28 @@ export function reduce(state: PlayerState, event: PlayerEvent): PlayerState {
 export function toggleLabel(phase: Phase): string {
   return phase === 'playing' ? 'Pause' : phase === 'loading' ? 'Starting…' : 'Play';
 }
+
+/** True while the listening screen (the painting that fills the screen) is shown. */
+export function isListening(phase: Phase): boolean {
+  return phase === 'loading' || phase === 'playing' || phase === 'paused';
+}
+
+/** "About 6 minutes left", rounded to the nearest minute; empty until the length of the session is known. */
+export function timeLeftLabel(duration: number, current: number): string {
+  if (!Number.isFinite(duration) || duration <= 0) return '';
+  const remaining = Math.max(0, duration - (Number.isFinite(current) ? current : 0));
+  if (remaining < 30) return 'Less than a minute left';
+  const mins = Math.round(remaining / 60);
+  return mins === 1 ? 'About 1 minute left' : `About ${mins} minutes left`;
+}
+
+/** The words on the line under the place's name: only "Paused" is added when paused (look file, rule 5). */
+export function statusLine(phase: Phase, left: string): string {
+  return [phase === 'paused' ? 'Paused' : '', left].filter(Boolean).join(' · ');
+}
+
+/** Share of the session played, 0 to 1, for the thin progress line. */
+export function progressFraction(duration: number, current: number): number {
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(current)) return 0;
+  return Math.min(1, Math.max(0, current / duration));
+}
