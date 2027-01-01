@@ -114,7 +114,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **Why it matters:** Anxious listeners are the most likely to be harmed by careless meditation, so the app is built for them first. Principle 1: Safety before atmosphere. Every script passes docs/script-guardrails.md: invitational language, a light opening that offers the time as the listener's own, no deep water, storms, caves, darkness, cliffs or "no way off". When in doubt, gentler.
 
-**The standard:** Principle 3: A person listens before anything is published. Generation is automated; publishing is never automatic. Jordan approves each script before voicing and each finished episode before release. The content pipeline runs weekly as a GitHub Action: script → lint → safety review → Jordan's approval → voice → silences and mastering (−16 LUFS) → image → publish, within about US$5 a week. Signposting: a short "if you need more support" page, written by a person (never generated), linked from every session.
+**The standard:** Principle 3: A person listens before anything is published. Generation is automated; publishing is never automatic. Jordan approves each script before voicing and each finished episode before release. The content pipeline runs weekly as a GitHub Action: script → lint → safety review → Jordan's approval → voice → silences and mastering (−16 LUFS) → image → publish, within about US$5 a week. Signposting: a short "if you need more support" page, linked from every session.
 
 **Reference:** not picked yet.
 
@@ -215,7 +215,7 @@ Text of the earlier vision that fits no outcome, word for word. It still counts.
 > 3. **Sharing calm ratings:** opt-in, anonymous, the two numbers only, through a small endpoint that stores counts and nothing about the listener (`specs/share-rating.md`).
 > 4. **Name and domain:** "The Island" stays. The app goes live on Cloudflare's free address first and moves to a subdomain of the portfolio domain once that exists.
 > 5. **Pictures:** every place has one fixed picture and every session has its own, all in one calm island style that Jordan chooses from a trial (`specs/visual-style.md`). The screens share that look.
-> 6. **Support page:** built with a placeholder; the app cannot go live until Jordan's own text replaces it.
+> 6. **Support page:** built with a placeholder; the app cannot go live until the support text replaces it. Changed by Jordan on 1 January 2027: an agent writes the text, not Jordan.
 > 7. **Release:** Jordan's merge of a finished episode is its release. The weekly pipeline prepares; it never publishes.
 
 ### From: Words that made room in the outcomes above, kept word for word
