@@ -27,7 +27,7 @@ The "not while driving" notice is not part of the scripts: it lives in the app's
 - Pauses only as `[PAUSE n s]` and `[SILENCE n s]` tokens. Silences are added when the audio is assembled, not with punctuation or voice tags. Maximum silence length is set per curriculum phase.
 
 ## Claims
-No "treat", "cure", "reduce anxiety", "therapy", "CBT", "clinically proven", named disorders or time-bound outcomes. This applies to scripts, episode notes, image alt text and social copy. Signposting text for people who need support is written and maintained by a person, never generated.
+No "treat", "cure", "reduce anxiety", "therapy", "CBT", "clinically proven", named disorders or time-bound outcomes. This applies to scripts, episode notes, image alt text and social copy. Signposting text for people who need support may be written by an agent (Jordan, 1 January 2027). Every number and service in it is checked against an official page, and Jordan approves the text.
 
 ## Quality passes
 Outline (against phase settings) → draft → critic check (world-bible continuity, similarity to recent scripts, clichés, word budget, safety, claims) → revise → **human approval before voicing, and again before publishing**.
