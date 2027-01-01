@@ -28,13 +28,13 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **Proved by:** `docs/journeys/1-land.md`
 
-### 2. Choose: today's session is obvious; earlier ones are easy to revisit
+### 2. Choose: you open the app onto the island, today's session is obvious, and earlier ones are easy to revisit
 
 `choose` · a user sees this
 
 **Why it matters:** Who it's for, first: an adult who wants ten calm minutes in the evening or on a break and finds blank-screen meditation hard.
 
-**The standard:** The core journey, 2: today's session is obvious; earlier ones are easy to revisit from the island map.
+**The standard:** The core journey, 2: the island is the first thing you see and the way to every session. Today's session is obvious on it; earlier ones are easy to revisit. It is one painted place you want to look around, and looking closer shows more.
 
 **Reference:** not picked yet.
 
@@ -44,7 +44,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 2. [The Slowdown](https://www.slowdownshow.org/): A poem each weekday. The newest episode comes first with its picture and date, then the last few, then one link to all of them.
 3. [Cities and Memory, sound map](https://citiesandmemory.com/sound-map/): Sounds are found by place, on a map. It can be narrowed down, and one reset brings the whole map back.
 
-**Delivered by:** `todays-session`, `island-map`
+**Delivered by:** `island-home`, `todays-session`, `island-map`
 
 **Proved by:** `docs/journeys/2-choose.md`
 
@@ -54,7 +54,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **Why it matters:** They're on a phone, often with headphones, sometimes already a little on edge.
 
-**The standard:** The core journey, 4: audio starts within two seconds, works with the screen off, can be paused and resumed, and offers eyes-open or eyes-closed at the start.
+**The standard:** The core journey, 4: audio starts within two seconds, works with the screen off, can be paused and resumed, and offers eyes-open or eyes-closed at the start. Going from the island into a session and back is one unbroken passage: you are led in, and brought gently back.
 
 **Reference:** [What Jordan chose, 29 December 2026](https://github.com/haynesj1/the-island/blob/HEAD/docs/design/listen.md): Closer to a Spotify player than an interactive map: the AI-generated picture, start and stop, very calm. Inside the painting, button always in sight.
 
@@ -64,17 +64,17 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 2. [web.dev, Media Session](https://web.dev/articles/media-session): How a web app's sound gets a title, a picture, and play and pause on the lock screen of a phone.
 3. [NHS, breathing exercises for stress](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/): The listener chooses how to begin, standing, sitting or lying down, and each is explained. Eyes open or closed can be offered the same way.
 
-**Delivered by:** `listen`
+**Delivered by:** `listen`, `unbroken-passage`
 
 **Proved by:** `docs/journeys/4-listen.md`
 
-### 4. Rate before, rate after and return: one tap for how you feel now, a gentle close, and the island map shows where you've been
+### 4. Rate before, rate after and return: one touch for how you feel now, a gentle close, and the island shows where you've been
 
 `rate` · a user sees this
 
 **Why it matters:** They're on a phone, often with headphones, sometimes already a little on edge.
 
-**The standard:** The core journey, 3. Rate before: one tap, "How calm do you feel right now?" (optional, skippable). 5. Rate after and return: one tap for how you feel now, a gentle close, and the island map shows where you've been. Progress lives on the device; there's no account. Before-and-after calm rating on every session, stored on the device, with an optional anonymous share of the two numbers only.
+**The standard:** The core journey, 3. Rate before: one touch, "How calm do you feel right now?" (optional, skippable). 5. Rate after and return: one touch for how you feel now, a gentle close, and the island shows where you've been. The questions sit inside the scene, one at a time, and it is plain which way is calm. Progress lives on the device; there's no account. Before-and-after calm rating on every session, stored on the device, with an optional anonymous share of the two numbers only.
 
 **Reference:** not picked yet.
 
@@ -88,13 +88,13 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **Proved by:** `docs/journeys/3-rate-before.md`, `docs/journeys/5-rate-after-and-return.md`
 
-### 5. One island, slowly explored, with a new session about every week
+### 5. One island, slowly explored, that comes more alive as you return, with a new session about every week
 
 `island` · a user sees this
 
 **Why it matters:** Principle 4: One consistent world. A world bible fixes each place's sights, sounds and textures, so returning to a place feels like coming back, not a new random scene. Same voice, same settings, every session.
 
-**The standard:** The 100-day curriculum map: all 100 days planned by phase (what each phase practises, session length, maximum silence), with the place each session visits. The world bible: every place on the island described once, with fixed sensory details and an image. Phase 1 published: six sessions available to listen to by 1 January 2027, each passing the guardrails, the automated safety lint, a model safety review and Jordan's listen. They need not be released a week apart.
+**The standard:** The island is designed as one place first, and its pictures come from it: each matches the map and the story, and shows what its place is named for on the phone it fills. Each visit brings a place a little more alive, never as a count or a streak. All 100 days are planned by phase, each with its place. The world bible describes every place once, with fixed details and an image. Phase 1: six sessions to listen to, each passing the guardrails, the safety lint, a model safety review and Jordan's listen.
 
 **Reference:** not picked yet.
 
@@ -104,7 +104,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 2. [Headspace, sleepcasts](https://www.headspace.com/sleep/sleepcasts): Each one is a guided tour of one calm place, with its own picture and sound, remixed so that it is a little different each night.
 3. [NHS, Couch to 5K running plan](https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan/): A long programme that can be seen whole: all nine weeks on one page, each with a short word on what is new and how long it takes.
 
-**Delivered by:** `curriculum-map`, `world-bible`, `visual-style`, `weekly-pipeline`, `phase-1-sessions`
+**Delivered by:** `curriculum-map`, `world-bible`, `weekly-pipeline`, `phase-1-sessions`, `pictures-from-the-island`, `places-come-alive`
 
 **Proved by:** no journey is named.
 
@@ -128,23 +128,23 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 **Proved by:** no journey is named.
 
-### 7. Accessible and calm to use
+### 7. It feels finished: a calm place that anyone can use, as polished as the best relaxation apps
 
-`accessible` · a user sees this
+`finished-feel` · a user sees this
 
 **Why it matters:** Principle 5: Calm technology. No streaks, badges, notifications by default, ads or tracking. Fully static, fast on a weak connection, works offline once a session is saved.
 
-**The standard:** Accessible and calm to use: works at 375 px, keyboard and screen-reader friendly, reduced motion respected, transcripts for every session.
+**The standard:** Polish: a place, not a page. Voice, picture, sound and map describe the same place, a silence is never a fault, and it works in the dark, in one hand or on a weak signal. Design: the painting leads, with few words and buttons, and those belong to the island. Animation: it carries you from the island into a session and back, slowly for the journey and at once for a tap. It works at 375 px, by keyboard and screen reader, with reduced motion respected and a transcript for every session. Beside a top relaxation app, it feels just as finished.
 
 **Reference:** not picked yet.
 
 **Candidates for the reference:**
 
-1. [This American Life, a transcript](https://www.thisamericanlife.org/241/transcript): A transcript that reads as a page of its own: a heading for each part, the speaker named, and sounds written in brackets.
-2. [Low-tech Magazine](https://solar.lowtechmagazine.com/): A site that runs on solar power. The page shows its own size, so anyone can check that it stays light.
+1. [Loóna, Behind the Design (Apple)](https://developer.apple.com/news/?id=wg07z90y): Won the 2021 Apple Design Award for Visuals and Graphics. Type, colour, animation and scenes are all made with the same care, so that the whole of it soothes.
+2. [Portal, Escape Into Nature](https://apps.apple.com/us/app/id1436994560): Scenes that fill the screen, with sound recorded at the real place. You are there before you have read anything.
 3. [Calm Technology, the principles](https://calmtech.com/): Eight short rules to hold a screen against. The first: ask for as little attention as possible.
 
-**Delivered by:** `accessible-calm`
+**Delivered by:** `accessible-calm`, `visual-style`, `design-critique`, `first-look`, `first-look-fixes`
 
 **Proved by:** no journey is named.
 
@@ -164,7 +164,7 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 2. [Bartosz Ciechanowski, Sound](https://ciechanow.ski/sound/): Sound you can play inside the article, where the text is about it, after a line that asks you to check your volume first.
 3. [web.dev, installation prompt](https://web.dev/learn/pwa/installation-prompt): When to offer "install": in the app's own words, once someone is using it, with steps to follow on an iPhone, where a web page cannot ask.
 
-**Delivered by:** `try-it`, `live-installable`, `portfolio-subdomain`, `portfolio-ready`
+**Delivered by:** `try-it`, `live-installable`, `portfolio-subdomain`, `portfolio-ready`, `walk-through`
 
 **Proved by:** no journey is named.
 
@@ -172,13 +172,35 @@ In Jordan's order. An outcome's state is not written here: it is worked out from
 
 Text of the earlier vision that fits no outcome, word for word. It still counts.
 
-### From: The Island — vision
+### From: Written 1 January 2027 at his request. Polish, design and animation: the level on every screen
 
-> *Approved by Jordan on 8 November 2026 (#7); last changed by him on 27 November 2026 (#43). This is the contract: agents may not change it, and every issue and PR is judged against it.*
-
-### From: Done for 2026 (the done-2026 milestone): the opening line (its nine lines are in the outcomes above)
-
-> The app is **done** when all of these are true:
+> These say how good The Island should feel, not what to build. Hold every new or changed screen against them.
+>
+> **Polish: it is a place, not a page.**
+>
+> - **It agrees with itself.** The voice, the picture, the sound and the map all describe the same spot, from the same side, at the same hour.
+> - **It never leaves you wondering.** A silence is always meant. If the sound is late, has stopped or cannot be reached, a few calm words say so and what to do.
+> - **The next step is in sight.** One thing is asked at a time, and you never hunt for the way to begin, pause or leave.
+> - **It works where you really are.** A dark bedroom, one hand, large text or a weak signal gets the same care as the main screen.
+> - **It keeps your place.** Going back, locking the phone or losing the signal never costs you the session you were in.
+>
+> **Design: the painting leads.**
+>
+> - **The picture is the screen.** Words and buttons sit inside the scene and take as little of it as they can. Boxes and form fields are the exception.
+> - **Made for the screen it is on.** Held upright in a hand, every picture still shows what its place is named for.
+> - **Worth looking at twice.** Each place is unmistakable, and looking closer is rewarded.
+> - **Soft in every light.** Calm sea, pastel, no glare. Nothing on the screen is louder than the voice.
+> - **Its own hand.** Every control looks as if it belongs to this island, and could not be lifted into another app.
+>
+> **Animation: it carries you.**
+>
+> - **It travels.** You move from the island into a place, into the session and back again. You are never cut from one to the other. (This replaces "slow fades only" in `specs/visual-style.md`.)
+> - **Slow for the journey, quick for the answer.** Arriving and leaving can take a breath. A tap is answered at once, and what you see most often moves least.
+> - **It moves like weather and water.** Gentle and continuous, never a bounce or a flash.
+> - **The island remembers.** The moment to enjoy comes after a session, when something in that place has come alive.
+> - **It can be still.** With reduced motion, or with your eyes closed, nothing is lost.
+>
+> **How to tell:** open it in a dark room beside a top relaxation app and do one session. If anything makes you blink, search for the next step or remember that you are on a web page, it is not done.
 
 ### From: Not in 2026
 
@@ -196,9 +218,9 @@ Text of the earlier vision that fits no outcome, word for word. It still counts.
 > 6. **Support page:** built with a placeholder; the app cannot go live until Jordan's own text replaces it.
 > 7. **Release:** Jordan's merge of a finished episode is its release. The weekly pipeline prepares; it never publishes.
 
-### From: Order of work
+### From: Words that made room in the outcomes above, kept word for word
 
-> 1. **Foundations (week 1):** scaffold Astro + the audio player, `.ops.yml`, CI, a preview deploy; write the world bible and the 100-day map.
-> 2. **Pipeline (weeks 1–2):** the script → lint → review → approval → audio → image chain, run once end to end on a test session.
-> 3. **Phase 1 (weeks 2–7):** one session a week, each approved by Jordan; the calm rating and island map.
-> 4. **Launch (weeks 6–7):** accessibility pass, signposting page, design critique, the portfolio case study.
+> - The standard of One island, slowly explored: "The 100-day curriculum map: all 100 days planned by phase (what each phase practises, session length, maximum silence), with the place each session visits. The world bible: every place on the island described once, with fixed sensory details and an image. Phase 1 published: six sessions available to listen to by 1 January 2027, each passing the guardrails, the automated safety lint, a model safety review and Jordan's listen. They need not be released a week apart."
+> - The title of the outcome this one grew from: "Accessible and calm to use"
+> - A candidate for its reference, This American Life, a transcript (https://www.thisamericanlife.org/241/transcript): "A transcript that reads as a page of its own: a heading for each part, the speaker named, and sounds written in brackets."
+> - A candidate for its reference, Low-tech Magazine (https://solar.lowtechmagazine.com/): "A site that runs on solar power. The page shows its own size, so anyone can check that it stays light."
