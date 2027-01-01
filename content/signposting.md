@@ -1,4 +1,4 @@
-The Island is for relaxing. It is not a treatment or a crisis service, and nobody is watching over it.
+The Island is for relaxing. It is not a treatment or a crisis service, and nobody here can see how you are or reply to you.
 
 If things are hard right now, you deserve more support than an app can give.
 
@@ -16,8 +16,8 @@ Call **[999](tel:999)** or go to A&E now. Do this too if you feel you cannot kee
 ## If you would like to talk to someone
 
 - **Samaritans:** call **[116 123](tel:116123)** free, day or night. You can talk about anything that is troubling you.
-- **Shout:** text **SHOUT** to **[85258](sms:85258)** free, day or night, if you would rather not speak.
-- **Childline:** call **[0800 1111](tel:08001111)** if you are under 19.
+- **Shout:** text **SHOUT** to **[85258](sms:85258)** free, day or night, if you would rather not speak. A few mobile networks cannot send to it. If it does not work, call Samaritans.
+- **Childline:** call **[0800 1111](tel:08001111)** free, day or night, if you are under 19.
 
 ## If you would like support over time
 

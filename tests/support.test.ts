@@ -13,7 +13,7 @@ function pages(dir: string): string[] {
 describe('support page', () => {
   const text = readFileSync('content/signposting.md', 'utf8');
 
-  it('keeps a single placeholder line and no other wording until Jordan writes it', () => {
+  it('keeps a single placeholder line and no other wording until the text is written', () => {
     if (!isSupportPlaceholder(text)) return;
     expect(text.trim()).toBe(SUPPORT_PLACEHOLDER);
   });

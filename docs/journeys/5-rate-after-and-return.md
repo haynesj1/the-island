@@ -22,7 +22,7 @@ The fixture player at `/player-check/`, as journey 4 leaves it, playing to its e
 - A gentle close follows (vision). Its wording: not decided.
 - Both numbers are kept on this device only, with no account (vision: "Progress lives on the device; there's no account").
 - If the share line appears, it reads "Share these two numbers anonymously? They help show whether sessions like this one feel calming. Nothing else is sent." with Share and Not now, and nothing is sent unless Share is tapped (`specs/share-rating.md`).
-- The support page is reached from the session (features: `support-page`). Until Jordan's own text replaces the placeholder it says "This page is being written" (vision, decision 6).
+- The support page is reached from the session (features: `support-page`). Its text is `content/signposting.md`. While that file holds only the placeholder, the page says "This page is being written" (vision, decision 6).
 - The island map shows where you've been (vision): it marks the places listened to on this device (features: `island-map`). The fixture session belongs to no place, so nothing can be marked yet: not testable until a released session has been heard.
 
 ## Must never see
