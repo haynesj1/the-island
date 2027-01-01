@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { SESSION_CACHE } from '../lib/shell';
+import { SITE_NAME } from '../lib/site';
+---
+<Base title={`No connection – ${SITE_NAME}`}>
+  <main>
+    <h1>No connection right now</h1>
+    <p>This page isn't saved on your phone, so it can't open until you're back online. Nothing is wrong with the app.</p>
+    <p class="actions">
+      <button type="button" id="retry">Try again</button>
+      <a href="/">Go to home</a>
+    </p>
+    <p id="status" role="status"></p>
+    <section id="saved" hidden>
+      <h2>Saved on this phone</h2>
+      <ul id="saved-list"></ul>
+    </section>
+  </main>
+</Base>
+<script is:inline define:vars={{ SESSION_CACHE }}>
+  // Served by the service worker at the address that was asked for, so "Try again" reloads that page.
+  const status = document.getElementById('status');
+  document.getElementById('retry').addEventListener('click', function () {
+    if (navigator.onLine) location.reload();
+    else status.textContent = 'Still no connection. Your saved sessions below will open.';
+  });
+  window.addEventListener('online', function () { status.textContent = 'You are back online. Tap "Try again" to open the page.'; });
+  if ('caches' in window) {
+    caches.open(SESSION_CACHE).then(function (cache) {
+      return cache.keys().then(function (reqs) {
+        const paths = reqs.map(function (r) { return new URL(r.url).pathname; })
+          .filter(function (p) { return /^\/sessions\/[^/]+\/$/.test(p); });
+        return Promise.all(paths.map(function (p) {
+          return cache.match(p).then(function (res) { return res ? res.text() : ''; }).then(function (html) {
+            const m = /<h1[^>]*>([^<]*)<\/h1>/.exec(html);
+            return { path: p, title: (m && m[1].trim()) || 'Saved session' };
+          });
+        }));
+      });
+    }).then(function (items) {
+      if (!items.length) return;
+      const list = document.getElementById('saved-list');
+      items.forEach(function (it) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = it.path; a.textContent = it.title;
+        li.appendChild(a); list.appendChild(li);
+      });
+      document.getElementById('saved').hidden = false;
+    }).catch(function () {});
+  }
+</script>
+<style>
+  main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-weight: 600; margin: 0 0 0.5rem; }
+  .actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  .actions a, button { min-height: 44px; display: inline-flex; align-items: center; }
+  button { font: inherit; padding: 0.6rem 1.25rem; border-radius: 999px; border: 1px solid var(--accent); background: var(--bg); color: var(--text); cursor: pointer; }
+  li { margin: 0.25rem 0; }
+  li a { display: inline-block; padding: 0.5rem 0; }
+</style>
