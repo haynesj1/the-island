@@ -1,7 +1,7 @@
-// Service worker: caches the app shell so the home page opens offline.
+// Service worker: caches the app shell so the home page opens offline, and shows the /offline/ page for anything not saved.
 // Keep SHELL_CACHE / SHELL_URLS in step with src/lib/shell.ts (a unit test checks this).
 const SHELL_CACHE = 'island-shell-v1';
-const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const SHELL_URLS = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 // Sessions the listener saved for offline (keep in step with SESSION_CACHE in src/lib/shell.ts).
 const SESSION_CACHE = 'island-sessions-v1';
 // Filled in at build time by scripts/precache-assets.mjs with the hashed CSS/JS files.
@@ -69,6 +69,12 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => (hit ? rangeResponse(req, hit) : caches.match('/')))),
+      .catch(() => caches.match(req).then((hit) => {
+        if (hit) return rangeResponse(req, hit);
+        // A page that is not on the phone gets the calm "no connection" page at the address asked for,
+        // so one tap on "Try again" opens it once the connection is back. Anything else just fails.
+        if (req.mode === 'navigate') return caches.match('/offline/').then((page) => page || caches.match('/'));
+        return Response.error();
+      })),
   );
 });
