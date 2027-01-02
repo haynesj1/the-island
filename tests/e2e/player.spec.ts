@@ -396,6 +396,39 @@ test.describe('when the sound is late or stops', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
   });
 
+  test('two retries in a row still carry on from where the sound first stopped', async ({ page }) => {
+    let mode: 'ok' | 'hang' | 'fail' = 'ok';
+    await page.route('**/fixture-silence.wav', (route) => {
+      if (mode === 'hang') return; // no answer: no metadata arrives
+      // Answers a range request as a real server does, so the sound can be moved to a later place.
+      const body = silentWav(60);
+      const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+      if (!m) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes' }, body });
+      const from = Number(m[1]);
+      const to = m[2] ? Number(m[2]) : body.length - 1;
+      return route.fulfill({
+        status: 206, contentType: 'audio/wav', body: body.subarray(from, to + 1),
+        headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${body.length}` },
+      });
+    });
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(4);
+    await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
+    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    mode = 'hang';
+    await page.getByRole('button', { name: 'Play' }).click(); // first retry: nothing comes
+    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Play' }).click(); // second retry: still nothing, time is already back at zero
+    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    mode = 'ok';
+    await page.getByRole('button', { name: 'Play' }).click(); // third: the connection is back
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    // Within two seconds: playing on from the start could not have reached the old place (over 4 s) by then.
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime), { timeout: 2000 }).toBeGreaterThan(3.5);
+  });
+
   test('a planned silence inside a session never shows these words', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) =>
       route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
