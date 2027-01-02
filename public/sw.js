@@ -58,17 +58,56 @@ function rangeResponse(req, hit) {
 }
 
 // A saved session is answered from the phone at once, so a weak signal never holds it up.
-// Behind it, the whole session (page, picture, sound) is asked for again and swapped in together
-// only when every file arrived, so a session is never half old and half new; it shows the next time it opens.
+// Behind it, the whole session (page, picture, sound) is asked for again. Every body is read in full
+// first, and the files the new page points to are included, so nothing is stored until all of it arrived.
+// Then the files are swapped in together, and if one cannot be stored the old ones are put back.
 let refreshing = false;
+
+// The page lists the files it needs (as the props of the save button); read them from the page text.
+function pageFiles(html) {
+  const found = [];
+  const walk = (v) => {
+    if (Array.isArray(v) && v.length === 2 && (v[0] === 0 || v[0] === 1)) return walk(v[1]);
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//')) found.push(v);
+  };
+  const re = /<astro-island[^>]*\sprops="([^"]*)"/g;
+  let m;
+  while ((m = re.exec(html))) {
+    try {
+      const props = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+      if (props && props.urls) walk(props.urls);
+    } catch (e) { /* not the save button */ }
+  }
+  return found;
+}
+
+function stage(url) {
+  return fetch(url, { cache: 'no-cache' }).then((res) => {
+    if (res.status !== 200) throw new Error('bad status ' + res.status);
+    return res.arrayBuffer().then((buf) => ({ url: new URL(url, self.location.origin).pathname + new URL(url, self.location.origin).search, buf, headers: [...res.headers.entries()] }));
+  });
+}
+
 function refreshSavedSessions() {
   if (refreshing) return Promise.resolve();
   refreshing = true;
   return caches.open(SESSION_CACHE)
-    .then((cache) => cache.keys().then((keys) => Promise.all(keys.map((k) => fetch(k.url, { cache: 'no-cache' }).then((res) => {
-      if (res.status !== 200) throw new Error('bad status ' + res.status);
-      return [k, res];
-    }))).then((pairs) => Promise.all(pairs.map(([k, res]) => cache.put(k, res))))))
+    .then((cache) => cache.keys().then((keys) => {
+      const have = new Set(keys.map((k) => new URL(k.url).pathname + new URL(k.url).search));
+      return Promise.all(keys.map((k) => stage(k.url))).then((staged) => {
+        const extra = new Set();
+        staged.forEach((f) => {
+          if ((new Headers(f.headers).get('Content-Type') || '').includes('text/html')) {
+            pageFiles(new TextDecoder().decode(f.buf)).forEach((u) => { if (!have.has(u)) extra.add(u); });
+          }
+        });
+        return Promise.all([...extra].map(stage)).then((more) => staged.concat(more));
+      }).then((files) => Promise.all(files.map((f) => cache.match(f.url))).then((olds) => {
+        return files.reduce((chain, f) => chain.then(() => cache.put(f.url, new Response(f.buf.slice(0), { status: 200, headers: f.headers }))), Promise.resolve())
+          .catch((err) => Promise.all(files.map((f, i) => (olds[i] ? cache.put(f.url, olds[i]) : cache.delete(f.url)))).then(() => { throw err; }));
+      }));
+    }))
     .catch(() => {})
     .then(() => { refreshing = false; });
 }
