@@ -135,11 +135,25 @@
     send({ type: 'error' });
   }
 
+  // The one-shot "carry on from where it stopped" listener of a retry. It is removed when the next load begins
+  // or the session is restarted, so it can never move a later attempt to an old position.
+  let pendingResume: (() => void) | null = null;
+  function clearPendingResume() {
+    if (pendingResume) audio?.removeEventListener('loadedmetadata', pendingResume);
+    pendingResume = null;
+  }
+
   function retry() {
     if (!audio) return;
     const at = audio.currentTime;
+    clearPendingResume();
     audio.load(); // asks for the sound again
-    audio.addEventListener('loadedmetadata', () => { if (at > 0 && at < audio!.duration) audio!.currentTime = at; }, { once: true });
+    const resume = () => {
+      pendingResume = null;
+      if (at > 0 && at < audio!.duration) audio!.currentTime = at;
+    };
+    pendingResume = resume;
+    audio.addEventListener('loadedmetadata', resume, { once: true });
     send({ type: 'retry' });
     audio.play().catch(playFailed);
   }
@@ -170,6 +184,7 @@
   }
 
   function again() {
+    clearPendingResume();
     if (audio) {
       audio.currentTime = 0;
       audio.load(); // clears a failed source so the next play re-requests it

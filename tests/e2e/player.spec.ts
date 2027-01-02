@@ -363,6 +363,39 @@ test.describe('when the sound is late or stops', () => {
     await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(2);
   });
 
+  test('a failed retry does not move a restarted session to the old position', async ({ page }) => {
+    let mode: 'ok' | 'fail' = 'ok';
+    await page.route('**/fixture-silence.wav', (route) =>
+      mode === 'fail' ? route.abort() : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
+    );
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(4);
+    await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
+    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    mode = 'fail'; // the retry cannot load the sound
+    await page.getByRole('button', { name: 'Play' }).click();
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    await expect(tryAgain).toBeVisible();
+    mode = 'ok';
+    // Restarting must take away the waiting "carry on from where it stopped" listener, so it cannot move the new attempt.
+    await page.evaluate(() => {
+      const a = document.querySelector('audio')!;
+      const w = window as unknown as { removed: string[] };
+      w.removed = [];
+      const remove = a.removeEventListener.bind(a);
+      a.removeEventListener = ((type: string, ...rest: unknown[]) => {
+        w.removed.push(type);
+        return (remove as (...args: unknown[]) => void)(type, ...rest);
+      }) as typeof a.removeEventListener;
+    });
+    await tryAgain.click();
+    expect(await page.evaluate(() => (window as unknown as { removed: string[] }).removed)).toContain('loadedmetadata');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+  });
+
   test('a planned silence inside a session never shows these words', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) =>
       route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
