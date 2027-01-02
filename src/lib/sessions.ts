@@ -21,6 +21,8 @@ export interface ParsedScript {
   title: string;
   /** Spoken paragraphs with pause directives removed. */
   transcript: string[];
+  /** Total seconds of `[PAUSE n s]` and `[SILENCE n s]` directives in the script body. */
+  pauseSeconds: number;
 }
 
 /** A script is published only when Jordan has approved it and added `released: true` to its front matter. */
@@ -29,6 +31,22 @@ export function isReleased(meta: Record<string, string>): boolean {
 }
 
 const TOKEN = /\[(?:PAUSE|SILENCE) \d+ s\]/g;
+
+/** Total seconds of pause and silence directives in a script body. */
+export function totalPauseSeconds(body: string): number {
+  return [...body.matchAll(/\[(?:PAUSE|SILENCE) (\d+) s\]/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+}
+
+/**
+ * The length shown to a listener, in whole minutes: the speech minutes from the front matter (which the safety lint
+ * keeps using on their own) plus the pauses. Undefined when the script gives no usable speech length.
+ */
+export function sessionMinutes(speechMinutes: unknown, pauseSeconds: number): number | undefined {
+  if (speechMinutes === undefined || speechMinutes === null || speechMinutes === '') return undefined;
+  const speech = Number(speechMinutes);
+  if (!Number.isFinite(speech)) return undefined;
+  return Math.round(speech + pauseSeconds / 60);
+}
 
 export function parseScript(text: string): ParsedScript {
   const lines = text.split(/\r?\n/);
@@ -52,7 +70,7 @@ export function parseScript(text: string): ParsedScript {
     .split(/\n\s*\n/)
     .map((p) => p.split('\n').filter((l) => !/^#/.test(l)).join(' ').replace(TOKEN, '').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
-  return { meta, title, transcript };
+  return { meta, title, transcript, pauseSeconds: totalPauseSeconds(body.join('\n')) };
 }
 
 const DAY_MS = 86_400_000;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReleased, isSameOriginPath, localDateString, offlineUrls, parseScript, placeForDay, placePicture, programmeDay, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
+import { isReleased, isSameOriginPath, localDateString, offlineUrls, parseScript, placeForDay, placePicture, programmeDay, sessionMinutes, totalPauseSeconds, sessionPicture, todaysSession, type SessionInfo } from '../src/lib/sessions';
 import curriculum from '../content/curriculum.json';
 import { placePictures } from '../src/lib/place-pictures';
 
@@ -107,5 +107,22 @@ describe('offlineUrls', () => {
     expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3' })).toEqual(['/sessions/a/', '/audio/a.mp3']);
     expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3', image: pic('https://media.example/a.webp') })).toEqual(['/sessions/a/', '/audio/a.mp3']);
     expect(offlineUrls('/sessions/a/', { audio: '/audio/a.mp3', image: pic('//media.example/a.webp') })).toEqual(['/sessions/a/', '/audio/a.mp3']);
+  });
+});
+
+describe('session length shown to listeners', () => {
+  const script = '---\nspeech_minutes: 7\n---\n# T\n\nHello. [PAUSE 60 s]\n\nMore. [SILENCE 64 s]\n\nEnd. [PAUSE 3 s]';
+  it('adds up every pause and silence directive', () => {
+    expect(totalPauseSeconds(script)).toBe(127);
+    expect(parseScript(script).pauseSeconds).toBe(127);
+  });
+  it('includes the pauses, so 7 minutes of speech with long pauses is about 9 minutes', () => {
+    const p = parseScript(script);
+    expect(sessionMinutes(p.meta.speech_minutes, p.pauseSeconds)).toBe(9);
+    expect(Number(p.meta.speech_minutes)).toBe(7); // the lint still sees speech alone
+  });
+  it('is undefined without a usable speech length', () => {
+    expect(sessionMinutes(undefined, 120)).toBeUndefined();
+    expect(sessionMinutes('soon', 120)).toBeUndefined();
   });
 });
