@@ -81,4 +81,10 @@ describe('service worker offline save', () => {
     expect(sw).toContain("data.type !== 'save-session'");
     expect(sw).toContain('status: 206');
   });
+  it('answers saved sessions from the phone first and refreshes them together in the background', () => {
+    expect(sw).toContain('sessions.match(req.url)');
+    expect(sw).toContain('refreshSavedSessions');
+    // every file is fetched before any is stored, so a session is never half old and half new
+    expect(sw).toMatch(/Promise\.all\(keys\.map[\s\S]*Promise\.all\(pairs\.map/);
+  });
 });

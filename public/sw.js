@@ -1,4 +1,4 @@
-// Service worker: caches the app shell so the home page opens offline, and shows the /offline/ page for anything not saved.
+// Service worker: caches the app shell so the home page opens offline, answers saved sessions from the phone first, and shows the /offline/ page for anything not saved.
 // Keep SHELL_CACHE / SHELL_URLS in step with src/lib/shell.ts (a unit test checks this).
 const SHELL_CACHE = 'island-shell-v1';
 const SHELL_URLS = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
@@ -57,24 +57,46 @@ function rangeResponse(req, hit) {
   });
 }
 
+// A saved session is answered from the phone at once, so a weak signal never holds it up.
+// Behind it, the whole session (page, picture, sound) is asked for again and swapped in together
+// only when every file arrived, so a session is never half old and half new; it shows the next time it opens.
+let refreshing = false;
+function refreshSavedSessions() {
+  if (refreshing) return Promise.resolve();
+  refreshing = true;
+  return caches.open(SESSION_CACHE)
+    .then((cache) => cache.keys().then((keys) => Promise.all(keys.map((k) => fetch(k.url, { cache: 'no-cache' }).then((res) => {
+      if (res.status !== 200) throw new Error('bad status ' + res.status);
+      return [k, res];
+    }))).then((pairs) => Promise.all(pairs.map(([k, res]) => cache.put(k, res))))))
+    .catch(() => {})
+    .then(() => { refreshing = false; });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.status === 200) {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((hit) => {
-        if (hit) return rangeResponse(req, hit);
-        // A page that is not on the phone gets the calm "no connection" page at the address asked for,
-        // so one tap on "Try again" opens it once the connection is back. Anything else just fails.
-        if (req.mode === 'navigate') return caches.match('/offline/').then((page) => page || caches.match('/'));
-        return Response.error();
-      })),
+    caches.open(SESSION_CACHE).then((sessions) => sessions.match(req.url)).then((saved) => {
+      if (saved) {
+        event.waitUntil(refreshSavedSessions());
+        return rangeResponse(req, saved);
+      }
+      return fetch(req)
+        .then((res) => {
+          if (res.status === 200) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => {
+          if (hit) return rangeResponse(req, hit);
+          // A page that is not on the phone gets the calm "no connection" page at the address asked for,
+          // so one tap on "Try again" opens it once the connection is back. Anything else just fails.
+          if (req.mode === 'navigate') return caches.match('/offline/').then((page) => page || caches.match('/'));
+          return Response.error();
+        }));
+    }),
   );
 });
