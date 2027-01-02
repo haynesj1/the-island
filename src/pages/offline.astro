@@ -23,7 +23,9 @@ import { SITE_NAME } from '../lib/site';
   const status = document.getElementById('status');
   document.getElementById('retry').addEventListener('click', function () {
     if (navigator.onLine) location.reload();
-    else status.textContent = 'Still no connection. Your saved sessions below will open.';
+    else status.textContent = document.getElementById('saved').hidden
+      ? 'Still no connection. Try again when you are back online.'
+      : 'Still no connection. Your saved sessions below will open.';
   });
   window.addEventListener('online', function () { status.textContent = 'You are back online. Tap "Try again" to open the page.'; });
   if ('caches' in window) {
@@ -33,8 +35,8 @@ import { SITE_NAME } from '../lib/site';
           .filter(function (p) { return /^\/sessions\/[^/]+\/$/.test(p); });
         return Promise.all(paths.map(function (p) {
           return cache.match(p).then(function (res) { return res ? res.text() : ''; }).then(function (html) {
-            const m = /<h1[^>]*>([^<]*)<\/h1>/.exec(html);
-            return { path: p, title: (m && m[1].trim()) || 'Saved session' };
+            const h1 = new DOMParser().parseFromString(html, 'text/html').querySelector('h1');
+            return { path: p, title: (h1 && h1.textContent.trim()) || 'Saved session' };
           });
         }));
       });

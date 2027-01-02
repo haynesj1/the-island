@@ -63,6 +63,9 @@ test('offline, a page that is not saved says there is no connection instead of s
   await expect(page.getByRole('heading', { level: 1, name: 'No connection right now' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to home' })).toBeVisible();
   await expect(page.getByText('Saved on this phone')).toBeHidden();
+  // Nothing is saved, so "Try again" must not point to a list that is not there.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#status')).toHaveText('Still no connection. Try again when you are back online.');
   await page.goto('/sessions/placeholder/');
   await expect(page.getByRole('heading', { level: 1, name: 'No connection right now' })).toBeVisible();
   // Back online, one tap opens the page that was asked for.
@@ -83,5 +86,20 @@ test('the no-connection page links to sessions saved on this phone', async ({ pa
   await expect(saved.getByRole('link', { name: /Placeholder/ })).toBeVisible();
   await saved.getByRole('link', { name: /Placeholder/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Placeholder');
+  await context.setOffline(false);
+});
+
+test('the no-connection page reads a saved title with escaped characters as text, and mentions the list when shown', async ({ page, context }) => {
+  await page.goto('/');
+  await controlled(page);
+  await page.evaluate(async () => {
+    const cache = await caches.open('island-sessions-v1');
+    await cache.put('/sessions/keepers-path/', new Response('<html><body><h1>The keeper&#39;s path &amp; more</h1></body></html>', { headers: { 'content-type': 'text/html' } }));
+  });
+  await context.setOffline(true);
+  await page.goto('/map/');
+  await expect(page.locator('#saved').getByRole('link', { name: "The keeper's path & more" })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#status')).toHaveText('Still no connection. Your saved sessions below will open.');
   await context.setOffline(false);
 });
