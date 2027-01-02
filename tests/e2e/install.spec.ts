@@ -103,3 +103,25 @@ test('the no-connection page reads a saved title with escaped characters as text
   await expect(page.locator('#status')).toHaveText('Still no connection. Your saved sessions below will open.');
   await context.setOffline(false);
 });
+
+test('a saved session opens and plays at once on a connection that answers slowly', async ({ page, context }) => {
+  await page.goto('/sessions/placeholder/');
+  await controlled(page);
+  await page.getByRole('button', { name: 'Save for offline' }).click();
+  await expect(page.getByRole('button', { name: 'Saved for offline' })).toBeVisible();
+  // Every reply now takes 8 seconds; the files are already on the phone.
+  await context.route('**/*', async (route) => {
+    await new Promise((r) => setTimeout(r, 8000));
+    await route.continue().catch(() => {});
+  });
+  const started = Date.now();
+  await page.goto('/sessions/placeholder/', { waitUntil: 'commit' });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Placeholder', { timeout: 2000 });
+  const status = await page.evaluate(async () => {
+    const r = await fetch('/audio/placeholder.wav', { headers: { Range: 'bytes=0-99' } });
+    return [r.status, (await r.arrayBuffer()).byteLength];
+  });
+  expect(status).toEqual([206, 100]);
+  expect(Date.now() - started).toBeLessThan(2000);
+  await context.unroute('**/*');
+});
