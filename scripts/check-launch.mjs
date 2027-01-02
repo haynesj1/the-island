@@ -38,7 +38,7 @@ export function checkLaunch(root = process.cwd()) {
   // 1. The support page text.
   const supportPath = 'content/signposting.md';
   if (!existsSync(join(root, supportPath))) problems.push(`${supportPath} is missing, so the "If you need more support" page has no text.`);
-  else if (read(supportPath).includes(PLACEHOLDER)) problems.push(`The support page still shows its placeholder: Jordan's text has not replaced ${PLACEHOLDER} in ${supportPath}.`);
+  else if (read(supportPath).includes(PLACEHOLDER)) problems.push(`The support page still shows its placeholder: the support text has not replaced ${PLACEHOLDER} in ${supportPath}.`);
 
   // 2. Released sessions need audio, a transcript and a picture. The day-0 placeholder session is only the app's fallback and is not checked.
   const sessionsDir = join(root, 'content/sessions');
