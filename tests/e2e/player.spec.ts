@@ -327,3 +327,51 @@ test.describe('listening screen: inside the painting', () => {
     await expect(page.getByRole('button', { name: /^(Pause|Starting…)$/ })).toBeFocused();
   });
 });
+
+test.describe('when the sound is late or stops', () => {
+  test.use({ serviceWorkers: 'block' }); // so the test's own answers are used for every request for the sound
+  test('a sound that never arrives is said so, and the button tries again', async ({ page }) => {
+    let fresh = false; // after the button is pressed, the sound comes
+    await page.route('**/fixture-silence.wav', (route) => {
+      if (!fresh) return; // never answered: no sound arrives
+      return route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) });
+    });
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    fresh = true;
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).not.toContainText('The sound');
+  });
+
+  test('a sound that stops part way is said so, and the button carries on', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
+    );
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(2);
+    // The sound stops without the player being told: the element still counts as playing, but its time no longer moves.
+    await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
+    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('status')).not.toContainText('The sound');
+    // It carried on from where it stopped rather than from the start.
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(2);
+  });
+
+  test('a planned silence inside a session never shows these words', async ({ page }) => {
+    await page.route('**/fixture-silence.wav', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
+    );
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.waitForTimeout(9000); // longer than either wait; this audio is silent throughout
+    await expect(page.getByRole('status')).not.toContainText('The sound');
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  });
+});

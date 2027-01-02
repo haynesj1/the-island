@@ -98,6 +98,52 @@
     state = reduce(state, event);
   }
 
+  const LATE_AFTER_MS = 6000; // the sound has not started
+  const STOPPED_AFTER_SECONDS = 5; // the sound is playing but the time has not moved
+
+  // Sound that has not come: after a few seconds of "Starting…", say so. The button then tries again.
+  $effect(() => {
+    if (state.phase !== 'loading' || state.trouble) return;
+    const timer = globalThis.setTimeout(() => send({ type: 'late' }), LATE_AFTER_MS);
+    return () => globalThis.clearTimeout(timer);
+  });
+
+  // Sound that stops part way: the time has not moved for a few seconds although it is meant to be playing.
+  // A planned silence is part of the sound itself, so the time keeps moving through it and never shows these words.
+  $effect(() => {
+    if (state.phase !== 'playing') return;
+    let last = audio?.currentTime ?? 0;
+    let still = 0;
+    const timer = globalThis.setInterval(() => {
+      const now = audio?.currentTime ?? 0;
+      still = now === last && !audio?.seeking ? still + 1 : 0;
+      last = now;
+      if (still >= STOPPED_AFTER_SECONDS) send({ type: 'stopped' });
+    }, 1000);
+    return () => globalThis.clearInterval(timer);
+  });
+
+  function onEnded() {
+    // An early end (the sound was cut short) is not a finished session.
+    if (audio && Number.isFinite(audio.duration) && audio.duration - audio.currentTime > 5) send({ type: 'stopped' });
+    else send({ type: 'ended' });
+  }
+
+  // A play() that a newer load or pause cut short (AbortError) is not a failure; anything else is.
+  function playFailed(e: unknown) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') return;
+    send({ type: 'error' });
+  }
+
+  function retry() {
+    if (!audio) return;
+    const at = audio.currentTime;
+    audio.load(); // asks for the sound again
+    audio.addEventListener('loadedmetadata', () => { if (at > 0 && at < audio!.duration) audio!.currentTime = at; }, { once: true });
+    send({ type: 'retry' });
+    audio.play().catch(playFailed);
+  }
+
   function setupMediaSession() {
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'The Island' });
@@ -109,15 +155,17 @@
     if (!audio || !src) return;
     send({ type: 'choose-eyes', eyes });
     setupMediaSession();
-    audio.play().catch(() => send({ type: 'error' }));
+    audio.play().catch(playFailed);
   }
 
   function toggle() {
-    if (!audio || state.phase === 'loading') return;
+    if (!audio) return;
+    if (state.trouble) return retry();
+    if (state.phase === 'loading') return;
     if (state.phase === 'playing') audio.pause();
     else {
       send({ type: 'resume' });
-      audio.play().catch(() => send({ type: 'error' }));
+      audio.play().catch(playFailed);
     }
   }
 
@@ -144,7 +192,7 @@
     onloadedmetadata={onTime}
     ontimeupdate={onTime}
     onpause={() => audio && !audio.ended && send({ type: 'pause' })}
-    onended={() => send({ type: 'ended' })}
+    onended={onEnded}
     onerror={() => send({ type: 'error' })}
   ></audio>
 
@@ -196,10 +244,10 @@
       <div class="shade">
         <div class="words">
           <h2 class="place">{placeName ?? title}</h2>
-          <p class="left" role="status">{statusLine(state.phase, left)}</p>
+          <p class="left" role="status">{statusLine(state.phase, left, state.trouble)}</p>
         </div>
         <div class="line" aria-hidden="true"><span style="width: {progress * 100}%"></span></div>
-        <button type="button" class="main" bind:this={toggleButton} aria-label={toggleLabel(state.phase)} aria-disabled={state.phase === 'loading'} onclick={toggle}>
+        <button type="button" class="main" bind:this={toggleButton} aria-label={toggleLabel(state.phase, state.trouble)} aria-disabled={state.phase === 'loading' && !state.trouble} onclick={toggle}>
           {#if state.phase === 'playing'}
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
           {:else}

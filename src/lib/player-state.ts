@@ -5,7 +5,11 @@ export type EyeMode = 'open' | 'closed';
 export interface PlayerState {
   phase: Phase;
   eyes: EyeMode | null;
+  /** Set when the sound has not come ('late') or has stopped before its end ('stopped'); cleared when it plays or is retried. */
+  trouble?: Trouble;
 }
+
+export type Trouble = 'late' | 'stopped';
 
 export type PlayerEvent =
   | { type: 'choose-eyes'; eyes: EyeMode }
@@ -14,6 +18,9 @@ export type PlayerEvent =
   | { type: 'resume' }
   | { type: 'ended' }
   | { type: 'error' }
+  | { type: 'late' }
+  | { type: 'stopped' }
+  | { type: 'retry' }
   | { type: 'restart' };
 
 export const initialState: PlayerState = { phase: 'choose', eyes: null };
@@ -24,7 +31,7 @@ export function reduce(state: PlayerState, event: PlayerEvent): PlayerState {
       return state.phase === 'choose' ? { phase: 'loading', eyes: event.eyes } : state;
     case 'playing':
       return state.phase === 'loading' || state.phase === 'paused' || state.phase === 'ended'
-        ? { ...state, phase: 'playing' } : state;
+        ? { phase: 'playing', eyes: state.eyes } : state;
     case 'pause':
       return state.phase === 'playing' ? { ...state, phase: 'paused' } : state;
     case 'resume':
@@ -33,14 +40,20 @@ export function reduce(state: PlayerState, event: PlayerEvent): PlayerState {
       return state.phase === 'playing' || state.phase === 'paused' ? { ...state, phase: 'ended' } : state;
     case 'error':
       return state.phase === 'choose' ? state : { ...state, phase: 'error' };
+    case 'late':
+      return state.phase === 'loading' ? { ...state, trouble: 'late' } : state;
+    case 'stopped':
+      return state.phase === 'playing' || state.phase === 'paused' ? { phase: 'paused', eyes: state.eyes, trouble: 'stopped' } : state;
+    case 'retry':
+      return state.trouble ? { phase: 'loading', eyes: state.eyes } : state;
     case 'restart':
       return initialState;
   }
 }
 
 /** Label for the single play/pause control. */
-export function toggleLabel(phase: Phase): string {
-  return phase === 'playing' ? 'Pause' : phase === 'loading' ? 'Starting…' : 'Play';
+export function toggleLabel(phase: Phase, trouble?: Trouble): string {
+  return phase === 'playing' ? 'Pause' : phase === 'loading' && !trouble ? 'Starting…' : 'Play';
 }
 
 /** True while the listening screen (the painting that fills the screen) is shown. */
@@ -57,8 +70,10 @@ export function timeLeftLabel(duration: number, current: number): string {
   return mins === 1 ? 'About 1 minute left' : `About ${mins} minutes left`;
 }
 
-/** The words on the line under the place's name: only "Paused" is added when paused (look file, rule 5). */
-export function statusLine(phase: Phase, left: string): string {
+/** The words on the line under the place's name: only "Paused" is added when paused (look file, rule 5); calm words replace the time when the sound is late or has stopped. */
+export function statusLine(phase: Phase, left: string, trouble?: Trouble): string {
+  if (trouble === 'late') return 'The sound is taking a while. Tap play to try again.';
+  if (trouble === 'stopped') return 'The sound has stopped. Tap play to carry on.';
   return [phase === 'paused' ? 'Paused' : '', left].filter(Boolean).join(' · ');
 }
 
