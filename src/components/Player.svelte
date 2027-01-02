@@ -132,7 +132,14 @@
   // A play() that a newer load or pause cut short (AbortError) is not a failure; anything else is.
   function playFailed(e: unknown) {
     if ((e as { name?: string } | null)?.name === 'AbortError') return;
-    send({ type: 'error' });
+    fail();
+  }
+
+  // Once the session has begun to play, a failure is a stop part way: the screen and the place stay, the calm words
+  // show, and the button carries on. Only a failure before any sound came shows the error screen.
+  let hasPlayed = false;
+  function fail() {
+    send({ type: hasPlayed ? 'stopped' : 'error' });
   }
 
   // The one-shot "carry on from where it stopped" listener of a retry. The place to carry on from is kept in
@@ -190,6 +197,7 @@
   function again() {
     clearPendingResume();
     resumeAt = 0;
+    hasPlayed = false;
     if (audio) {
       audio.currentTime = 0;
       audio.load(); // clears a failed source so the next play re-requests it
@@ -208,12 +216,12 @@
     bind:this={audio}
     {src}
     preload="auto"
-    onplaying={() => send({ type: 'playing' })}
+    onplaying={() => { hasPlayed = true; send({ type: 'playing' }); }}
     onloadedmetadata={onTime}
     ontimeupdate={onTime}
     onpause={() => audio && !audio.ended && send({ type: 'pause' })}
     onended={onEnded}
-    onerror={() => send({ type: 'error' })}
+    onerror={fail}
   ></audio>
 
   {#if !src}

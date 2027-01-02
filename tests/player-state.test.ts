@@ -73,7 +73,7 @@ describe('the sound is late or stops', () => {
   it('says so when the sound has not come, and Play tries again', () => {
     const late = reduce(loading, { type: 'late' });
     expect(late.phase).toBe('loading');
-    expect(statusLine(late.phase, '', late.trouble)).toBe('The sound is taking a while. Tap play to try again.');
+    expect(statusLine(late.phase, '', late.trouble)).toBe('Sound is late. Tap play to try again.');
     expect(toggleLabel(late.phase, late.trouble)).toBe('Play');
     expect(reduce(late, { type: 'retry' })).toEqual({ phase: 'loading', eyes: 'open' });
   });
@@ -81,13 +81,18 @@ describe('the sound is late or stops', () => {
     const playing = reduce(loading, { type: 'playing' });
     const stopped = reduce(playing, { type: 'stopped' });
     expect(stopped.phase).toBe('paused');
-    expect(statusLine(stopped.phase, 'About 9 minutes left', stopped.trouble)).toBe('The sound has stopped. Tap play to carry on.');
+    expect(statusLine(stopped.phase, 'About 9 minutes left', stopped.trouble)).toBe('Sound stopped. Tap play to carry on.');
     expect(reduce(stopped, { type: 'playing' })).toEqual({ phase: 'playing', eyes: 'open' });
+  });
+  it('a failure while a retry is loading is a stop, not the error screen', () => {
+    const stopped = reduce(reduce(loading, { type: 'playing' }), { type: 'stopped' });
+    const retrying = reduce(stopped, { type: 'retry' });
+    expect(retrying.phase).toBe('loading');
+    expect(reduce(retrying, { type: 'stopped' })).toEqual({ phase: 'paused', eyes: 'open', trouble: 'stopped' });
   });
   it('shows nothing extra in the ordinary states', () => {
     expect(statusLine('playing', 'About 9 minutes left')).toBe('About 9 minutes left');
     expect(reduce(initialState, { type: 'late' })).toEqual(initialState);
-    expect(reduce(loading, { type: 'stopped' })).toEqual(loading);
     expect(reduce(loading, { type: 'retry' })).toEqual(loading);
   });
 });

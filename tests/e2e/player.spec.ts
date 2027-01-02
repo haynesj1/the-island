@@ -338,11 +338,11 @@ test.describe('when the sound is late or stops', () => {
     });
     await page.goto('/player-check/');
     await page.getByRole('button', { name: 'Eyes open' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound is late' })).toBeVisible({ timeout: 15_000 });
     fresh = true;
     await page.getByRole('button', { name: 'Play' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('status')).not.toContainText('The sound');
+    await expect(page.getByRole('status')).not.toContainText('Sound ');
   });
 
   test('a sound that stops part way is said so, and the button carries on', async ({ page }) => {
@@ -355,45 +355,80 @@ test.describe('when the sound is late or stops', () => {
     await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(2);
     // The sound stops without the player being told: the element still counts as playing, but its time no longer moves.
     await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
-    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound stopped' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Play' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('status')).not.toContainText('The sound');
+    await expect(page.getByRole('status')).not.toContainText('Sound ');
     // It carried on from where it stopped rather than from the start.
     await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(2);
   });
 
-  test('a failed retry does not move a restarted session to the old position', async ({ page }) => {
-    let mode: 'ok' | 'fail' = 'ok';
+  test('an error part way keeps the listening screen and the place, and the button carries on', async ({ page }) => {
     await page.route('**/fixture-silence.wav', (route) =>
-      mode === 'fail' ? route.abort() : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) }),
+      route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes' }, body: silentWav(60) }),
     );
     await page.goto('/player-check/');
     await page.getByRole('button', { name: 'Eyes open' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(4);
+    // The browser reports an error part way through.
+    await page.evaluate(() => { const a = document.querySelector('audio')!; a.pause(); a.dispatchEvent(new Event('error')); });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound stopped' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime), { timeout: 2000 }).toBeGreaterThan(3.5);
+  });
+
+  test('a retry that fails keeps the screen and the place, and a later retry carries on', async ({ page }) => {
+    let mode: 'ok' | 'fail' = 'ok';
+    await page.route('**/fixture-silence.wav', (route) => {
+      if (mode === 'fail') return route.abort();
+      const body = silentWav(60);
+      const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+      if (!m) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes' }, body });
+      const from = Number(m[1]);
+      const to = m[2] ? Number(m[2]) : body.length - 1;
+      return route.fulfill({
+        status: 206, contentType: 'audio/wav', body: body.subarray(from, to + 1),
+        headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${body.length}` },
+      });
+    });
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(4);
     await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
-    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound stopped' })).toBeVisible({ timeout: 15_000 });
     mode = 'fail'; // the retry cannot load the sound
     await page.getByRole('button', { name: 'Play' }).click();
-    const tryAgain = page.getByRole('button', { name: 'Try again' });
-    await expect(tryAgain).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Sound stopped' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
     mode = 'ok';
-    // Restarting must take away the waiting "carry on from where it stopped" listener, so it cannot move the new attempt.
-    await page.evaluate(() => {
-      const a = document.querySelector('audio')!;
-      const w = window as unknown as { removed: string[] };
-      w.removed = [];
-      const remove = a.removeEventListener.bind(a);
-      a.removeEventListener = ((type: string, ...rest: unknown[]) => {
-        w.removed.push(type);
-        return (remove as (...args: unknown[]) => void)(type, ...rest);
-      }) as typeof a.removeEventListener;
-    });
-    await tryAgain.click();
-    expect(await page.evaluate(() => (window as unknown as { removed: string[] }).removed)).toContain('loadedmetadata');
-    await page.getByRole('button', { name: 'Eyes open' }).click();
+    await page.getByRole('button', { name: 'Play' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime), { timeout: 2000 }).toBeGreaterThan(3.5);
+  });
+
+  test('at 375px the place name stays still when the words appear', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    let fresh = false;
+    await page.route('**/fixture-silence.wav', (route) => {
+      if (!fresh) return;
+      return route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60) });
+    });
+    await page.goto('/player-check/');
+    await page.getByRole('button', { name: 'Eyes open' }).click();
+    const place = page.locator('.stage .place');
+    await expect(place).toBeVisible();
+    const before = (await place.boundingBox())!.y;
+    await expect(page.getByRole('status').filter({ hasText: 'Sound is late' })).toBeVisible({ timeout: 15_000 });
+    expect((await place.boundingBox())!.y).toBe(before);
+    fresh = true;
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
+    expect((await place.boundingBox())!.y).toBe(before);
   });
 
   test('two retries in a row still carry on from where the sound first stopped', async ({ page }) => {
@@ -416,12 +451,12 @@ test.describe('when the sound is late or stops', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThan(4);
     await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0; });
-    await expect(page.getByRole('status').filter({ hasText: 'The sound has stopped' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound stopped' })).toBeVisible({ timeout: 15_000 });
     mode = 'hang';
     await page.getByRole('button', { name: 'Play' }).click(); // first retry: nothing comes
-    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound is late' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Play' }).click(); // second retry: still nothing, time is already back at zero
-    await expect(page.getByRole('status').filter({ hasText: 'The sound is taking a while' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Sound is late' })).toBeVisible({ timeout: 15_000 });
     mode = 'ok';
     await page.getByRole('button', { name: 'Play' }).click(); // third: the connection is back
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 5000 });
@@ -437,7 +472,7 @@ test.describe('when the sound is late or stops', () => {
     await page.getByRole('button', { name: 'Eyes open' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await page.waitForTimeout(9000); // longer than either wait; this audio is silent throughout
-    await expect(page.getByRole('status')).not.toContainText('The sound');
+    await expect(page.getByRole('status')).not.toContainText('Sound ');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
 });

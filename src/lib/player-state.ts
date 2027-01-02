@@ -43,7 +43,7 @@ export function reduce(state: PlayerState, event: PlayerEvent): PlayerState {
     case 'late':
       return state.phase === 'loading' ? { ...state, trouble: 'late' } : state;
     case 'stopped':
-      return state.phase === 'playing' || state.phase === 'paused' ? { phase: 'paused', eyes: state.eyes, trouble: 'stopped' } : state;
+      return state.phase === 'playing' || state.phase === 'paused' || state.phase === 'loading' ? { phase: 'paused', eyes: state.eyes, trouble: 'stopped' } : state;
     case 'retry':
       return state.trouble ? { phase: 'loading', eyes: state.eyes } : state;
     case 'restart':
@@ -72,8 +72,8 @@ export function timeLeftLabel(duration: number, current: number): string {
 
 /** The words on the line under the place's name: only "Paused" is added when paused (look file, rule 5); calm words replace the time when the sound is late or has stopped. */
 export function statusLine(phase: Phase, left: string, trouble?: Trouble): string {
-  if (trouble === 'late') return 'The sound is taking a while. Tap play to try again.';
-  if (trouble === 'stopped') return 'The sound has stopped. Tap play to carry on.';
+  if (trouble === 'late') return 'Sound is late. Tap play to try again.';
+  if (trouble === 'stopped') return 'Sound stopped. Tap play to carry on.';
   return [phase === 'paused' ? 'Paused' : '', left].filter(Boolean).join(' · ');
 }
 
